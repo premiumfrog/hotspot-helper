@@ -14,7 +14,8 @@ complexity:
   TooManyFunctions:
     thresholdInFiles: 25
     thresholdInClasses: 25
-    thresholdInInterfaces: 20
+    # Room DAOs list one function per query.
+    thresholdInInterfaces: 30
     thresholdInObjects: 20
     ignorePrivate: true
   NestedBlockDepth:
