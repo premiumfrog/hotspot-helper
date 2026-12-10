@@ -44,8 +44,27 @@ class DnsResolverServer(
     val localPort: Int get() = udp?.localPort ?: -1
 
     // Binds both sockets; throws IOException when the port is taken.
+    // With port 0 the UDP port is ephemeral and may already be taken for TCP, so a few fresh ports are tried.
     fun start() {
         check(scope == null) { "already started" }
+        val attempts = if (port == 0) EPHEMERAL_ATTEMPTS else 1
+        var lastError: IOException? = null
+        repeat(attempts) {
+            val bound = try {
+                bindPair()
+            } catch (e: IOException) {
+                lastError = e
+                null
+            }
+            if (bound != null) {
+                launchLoops(bound.first, bound.second)
+                return
+            }
+        }
+        throw lastError ?: IOException("could not bind")
+    }
+
+    private fun bindPair(): Pair<DatagramSocket, ServerSocket> {
         val datagram = DatagramSocket(port)
         val stream = try {
             ServerSocket().apply {
@@ -56,6 +75,10 @@ class DnsResolverServer(
             datagram.close()
             throw e
         }
+        return datagram to stream
+    }
+
+    private fun launchLoops(datagram: DatagramSocket, stream: ServerSocket) {
         udp = datagram
         tcp = stream
         val newScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -167,6 +190,7 @@ class DnsResolverServer(
         const val MAX_TCP_CONNECTIONS = 16
         const val MAX_QUERIES_PER_CONNECTION = 32
         const val TCP_IDLE_MS = 10_000
+        const val EPHEMERAL_ATTEMPTS = 5
 
         // Unwraps IPv4-mapped IPv6 sources from the dual-stack socket.
         fun toIpAddress(address: InetAddress?): IpAddress? {
