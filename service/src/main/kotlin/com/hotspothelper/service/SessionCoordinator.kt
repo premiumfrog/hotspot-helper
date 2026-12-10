@@ -70,7 +70,7 @@ class SessionCoordinator @Inject constructor(
     private val hotspot: HotspotStateSource,
     private val engine: CaptureEngine,
     private val sessions: SessionRepository,
-    private val events: EventRepository,
+    private val eventStore: EventRepository,
     private val settings: SettingsRepository,
     private val retention: RetentionManager,
     private val storage: StorageGuard,
@@ -236,10 +236,10 @@ class SessionCoordinator @Inject constructor(
     }
 
     private fun sink(sessionId: Long) = object : PipelineSink {
-        override suspend fun store(batch: EventBatch) = events.insert(batch)
+        override suspend fun store(batch: EventBatch) = eventStore.insert(batch)
 
         override suspend fun markStoredBlocked(block: PendingBlock) {
-            runCatching { events.markBlocked(sessionId, block.clientIp, block.qname, block.tsMillis) }
+            runCatching { eventStore.markBlocked(sessionId, block.clientIp, block.qname, block.tsMillis) }
         }
 
         override fun live(items: List<FeedItem>) {
