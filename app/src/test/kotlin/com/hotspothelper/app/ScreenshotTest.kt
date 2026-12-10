@@ -1,5 +1,6 @@
 package com.hotspothelper.app
 
+import android.app.Application
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -33,7 +34,8 @@ import org.robolectric.annotation.GraphicsMode
 // still composes every screen, which catches crashes in the stateless UI.
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w411dp-h891dp-night-xxhdpi")
+// A plain Application: the real one starts root cleanup, which has no place in a UI test.
+@Config(application = Application::class, qualifiers = "w411dp-h891dp-night-xxhdpi")
 class ScreenshotTest {
     @get:Rule
     val compose = createComposeRule()
