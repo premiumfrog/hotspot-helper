@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sessions_empty">No sessions yet. Each time you start watching, a session is saved here.</string>
+    <string name="sessions_summary">%1$d clients · %2$s packets · %3$s</string>
+    <string name="sessions_running">Running</string>
+    <string name="sessions_mode_passive">Watched</string>
+    <string name="sessions_mode_blocking">Watched and blocked</string>
+    <string name="sessions_export">Export</string>
+    <string name="sessions_share">Share</string>
+    <string name="sessions_rename">Rename</string>
+    <string name="sessions_delete">Delete</string>
+    <string name="sessions_rename_title">Rename session</string>
+    <string name="sessions_save">Save</string>
+    <string name="sessions_cancel">Cancel</string>
+    <string name="sessions_delete_title">Delete %1$s?</string>
+    <string name="sessions_delete_body">Its events and capture files are removed from this phone. This cannot be undone.</string>
+    <string name="sessions_exported">Export saved</string>
+    <string name="sessions_export_failed">Export failed</string>
+    <string name="sessions_delete_refused">Stop the running session before deleting it</string>
+    <string name="sessions_share_title">Share session</string>
+</resources>

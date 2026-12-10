@@ -20,8 +20,18 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+      # The plan's definition of done.
       - name: Build, lint and test
-        run: ./gradlew --stacktrace build
+        run: ./gradlew --stacktrace clean build assembleDebug testDebugUnitTest lint detekt ktlintCheck
+      # Renders each main screen on the JVM; the images are the ones committed in docs/screenshots.
+      - name: Record screenshots
+        run: ./gradlew --stacktrace :app:recordRoborazziDebug
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: docs/screenshots/*.png
+          if-no-files-found: error
       - name: Upload reports
         if: failure()
         uses: actions/upload-artifact@v4

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_blocked">blocked</string>
+    <string name="live_search_hint">Search names, hosts, paths</string>
+    <string name="live_pause">Pause</string>
+    <string name="live_resume">Resume</string>
+    <string name="live_held">%1$d new events. Tap to show.</string>
+    <string name="live_history">Earlier</string>
+    <string name="live_empty">Nothing yet. Start a session on the Dashboard to see DNS, HTTP and TLS events here.</string>
+    <string name="live_empty_filtered">No events match these filters.</string>
+    <string name="detail_missing">This event no longer exists. Its session may have been deleted.</string>
+    <string name="detail_copy">Copy</string>
+    <string name="detail_block">Add to blocklist</string>
+    <string name="detail_block_added">Added to the blocklist</string>
+    <string name="detail_block_duplicate">Already on the blocklist</string>
+    <string name="detail_block_invalid">That name cannot be blocked</string>
+    <string name="detail_raw">Packet</string>
+    <string name="detail_raw_missing">The capture file for this packet is no longer available.</string>
+</resources>

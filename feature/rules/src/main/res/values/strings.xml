@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rules_count">%1$d of %2$d rules on. Rules apply in Watch and block mode.</string>
+    <string name="rules_import">Import hosts</string>
+    <string name="rules_clear">Clear all</string>
+    <string name="rules_clear_title">Clear all rules?</string>
+    <string name="rules_clear_body">Every block rule is removed. A running block session stops blocking them right away.</string>
+    <string name="rules_empty">No rules yet. Add a domain, IP or range, or import a hosts file.</string>
+    <string name="rules_add">Add rule</string>
+    <string name="rules_delete">Delete rule</string>
+    <string name="rules_row_detail">%1$s · %2$s · %3$d hits</string>
+    <string name="rules_scope_all">All clients</string>
+    <string name="rules_kind_domain">Domain</string>
+    <string name="rules_kind_suffix">Suffix</string>
+    <string name="rules_kind_ip">IP</string>
+    <string name="rules_kind_cidr">Range</string>
+    <string name="rules_value">Domain, IP or CIDR</string>
+    <string name="rules_scope">Only for client IP (optional)</string>
+    <string name="rules_save">Add</string>
+    <string name="rules_cancel">Cancel</string>
+    <string name="rules_added">Rule added</string>
+    <string name="rules_duplicate">That rule already exists</string>
+    <string name="rules_imported">Imported %1$d rules (%2$d already present, %3$d lines skipped)</string>
+    <string name="rules_import_truncated">. The file was cut off at the import limit.</string>
+    <string name="rules_import_failed">Could not read that file</string>
+</resources>
