@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sessions_empty">No sessions yet. Each time you start watching, a session is saved here.</string>
-    <string name="sessions_summary">%1$d clients · %2$s packets · %3$s</string>
+    <plurals name="sessions_summary">
+        <item quantity="one">%1$d client · %2$s packets · %3$s</item>
+        <item quantity="other">%1$d clients · %2$s packets · %3$s</item>
+    </plurals>
     <string name="sessions_running">Running</string>
     <string name="sessions_mode_passive">Watched</string>
     <string name="sessions_mode_blocking">Watched and blocked</string>
