@@ -1,4 +1,5 @@
 import com.android.build.api.variant.BuildConfigField
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import java.security.MessageDigest
 
 plugins {
@@ -56,6 +57,14 @@ androidComponents {
             "TCPDUMP_SHA256",
             tcpdumpSha256.map { BuildConfigField("String", "\"$it\"", "SHA-256 of libtcpdump.so, empty when absent") },
         )
+    }
+}
+
+// Full stack traces in the CI log; Robolectric failures are otherwise one opaque line.
+tasks.withType<Test>().configureEach {
+    testLogging {
+        events("failed")
+        exceptionFormat = TestExceptionFormat.FULL
     }
 }
 
