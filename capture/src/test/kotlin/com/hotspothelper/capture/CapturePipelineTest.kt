@@ -73,7 +73,7 @@ class CapturePipelineTest {
         reader.run()
         assertEquals(20, reader.packets.get())
         assertEquals(15, reader.backlogDropped.get())
-        assertEquals(20, PcapStreamReader(File(dir, "capture-001.pcap").inputStream()).let { r -> generateSequence { r.next() }.count() })
+        assertEquals(20, PcapStreamReader(File(dir, "capture-000.pcap").inputStream()).let { r -> generateSequence { r.next() }.count() })
     }
 
     @Test
@@ -93,7 +93,7 @@ class CapturePipelineTest {
             )
         assertTrue(reader.run() is PipeEnd.Failed)
         assertEquals(2, reader.packets.get())
-        assertEquals(2, PcapStreamReader(File(dir, "capture-001.pcap").inputStream()).let { r -> generateSequence { r.next() }.count() })
+        assertEquals(2, PcapStreamReader(File(dir, "capture-000.pcap").inputStream()).let { r -> generateSequence { r.next() }.count() })
     }
 
     @Test

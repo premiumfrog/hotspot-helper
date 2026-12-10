@@ -24,7 +24,7 @@ class RotatingPcapWriter(
     private val linkType: Int,
 ) : Closeable {
     private var out: OutputStream? = null
-    private var index = 0
+    private var index = -1
     private var fileName = ""
     private var position = 0L
 
@@ -79,7 +79,7 @@ class RotatingPcapWriter(
         private const val BUFFER_BYTES = 256 * 1024
         private val NAME = Regex("capture-(\\d{3,})\\.pcap")
 
-        // capture-001.pcap, capture-002.pcap, ...
+        // capture-000.pcap, capture-001.pcap, ... as the plan lays out
         fun fileNameFor(index: Int): String = String.format(Locale.ROOT, "capture-%03d.pcap", index)
 
         // True for names this writer produces; export and event lookups accept nothing else.
