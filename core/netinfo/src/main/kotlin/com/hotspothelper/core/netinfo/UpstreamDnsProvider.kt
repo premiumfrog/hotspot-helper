@@ -16,7 +16,9 @@ import javax.inject.Singleton
 // DNS servers of the phone's current default (upstream) network.
 // The block-mode resolver forwards allowed queries here unless Settings names other servers.
 @Singleton
-class UpstreamDnsProvider @Inject constructor(@ApplicationContext context: Context) {
+class UpstreamDnsProvider @Inject constructor(
+    @ApplicationContext context: Context,
+) {
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
 
     // Servers right now; empty when there is no default network.

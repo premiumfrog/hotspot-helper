@@ -9,7 +9,9 @@ import javax.inject.Singleton
 // Files the privileged side and the app share: pidfiles and the teardown script.
 // Kept in noBackupFilesDir so they never enter a backup, and in one place so cleanup finds them.
 @Singleton
-class RuntimePaths @Inject constructor(@ApplicationContext context: Context) {
+class RuntimePaths @Inject constructor(
+    @ApplicationContext context: Context,
+) {
     val runDir: File = File(context.noBackupFilesDir, "run")
     val tcpdumpPidFile: File get() = File(runDir, "tcpdump.pid")
     val watchdogPidFile: File get() = File(runDir, "watchdog.pid")

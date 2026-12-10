@@ -37,7 +37,9 @@ class CaptureEngine @Inject constructor(
     suspend fun start(config: CaptureConfig): CaptureRun {
         when (withContext(Dispatchers.IO) { installer.verify() }) {
             is BinaryStatus.Ok -> Unit
-            BinaryStatus.NotBundled -> throw CaptureStartException("This build has no tcpdump binary. Run tools/build-tcpdump.sh and rebuild.")
+            BinaryStatus.NotBundled -> throw CaptureStartException(
+                "This build has no tcpdump binary. Run tools/build-tcpdump.sh and rebuild.",
+            )
             is BinaryStatus.Missing -> throw CaptureStartException("tcpdump is missing from the installed app.")
             is BinaryStatus.ChecksumMismatch -> throw CaptureStartException("tcpdump failed its checksum and was not run.")
         }

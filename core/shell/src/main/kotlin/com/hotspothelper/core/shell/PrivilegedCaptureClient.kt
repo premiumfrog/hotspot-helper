@@ -10,14 +10,16 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import kotlin.coroutines.resume
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.coroutines.resume
 
 // Binds and unbinds the privileged capture process from the app.
 // RootService binding must happen on the main thread; this wraps that in a suspend call.
 @Singleton
-class PrivilegedCaptureClient @Inject constructor(@ApplicationContext private val context: Context) {
+class PrivilegedCaptureClient @Inject constructor(
+    @ApplicationContext private val context: Context,
+) {
     private var connection: ServiceConnection? = null
 
     // Binds (or reuses the binding) and returns the remote interface.

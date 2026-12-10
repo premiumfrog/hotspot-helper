@@ -35,7 +35,10 @@ class HotspotMonitor internal constructor(
     private val addresses: InterfaceAddressSource,
     scope: CoroutineScope,
 ) : HotspotStateSource {
-    @Inject constructor(@ApplicationContext context: Context, addresses: InterfaceAddressSource) : this(
+    @Inject constructor(
+        @ApplicationContext context: Context,
+        addresses: InterfaceAddressSource,
+    ) : this(
         tetherBroadcasts(context),
         addresses,
         CoroutineScope(SupervisorJob() + Dispatchers.Default),
