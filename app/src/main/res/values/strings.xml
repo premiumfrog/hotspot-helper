@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Hotspot Helper</string>
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_live">Live</string>
+    <string name="nav_sessions">Sessions</string>
+    <string name="nav_rules">Rules</string>
+    <string name="nav_settings">Settings</string>
+    <string name="title_setup">Setup</string>
+    <string name="title_event">Event</string>
+    <string name="title_diagnostics">Diagnostics</string>
+    <string name="back">Back</string>
+</resources>

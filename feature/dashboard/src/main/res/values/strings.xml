@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_status_idle">Not capturing</string>
+    <string name="dashboard_status_starting">Starting…</string>
+    <string name="dashboard_status_watching">Watching %1$s</string>
+    <string name="dashboard_status_blocking">Watching and blocking on %1$s</string>
+    <string name="dashboard_status_stopping">Stopping…</string>
+    <string name="dashboard_hotspot_on">%1$s · %2$s</string>
+    <string name="dashboard_hotspot_starting">Hotspot is starting</string>
+    <string name="dashboard_hotspot_off">Hotspot is off</string>
+    <string name="dashboard_elapsed">Running for %1$s</string>
+    <string name="dashboard_dismiss">Dismiss</string>
+    <string name="dashboard_stop">Stop</string>
+    <string name="dashboard_start_passive">Watch</string>
+    <string name="dashboard_start_blocking">Watch and block</string>
+    <string name="dashboard_stat_packets">Packets</string>
+    <string name="dashboard_stat_data">Data</string>
+    <string name="dashboard_stat_dropped">Dropped</string>
+    <string name="dashboard_clients_title">Devices (%1$d)</string>
+    <string name="dashboard_clients_waiting">No devices have sent traffic yet.</string>
+    <string name="dashboard_clients_idle">Devices appear here while a session runs.</string>
+    <string name="dashboard_check_setup">Check setup</string>
+    <string name="setup_title">Setup</string>
+    <string name="setup_intro">Hotspot Helper needs root to run tcpdump on the hotspot interface. Everything it records stays on this phone.</string>
+    <string name="setup_checking">Checking…</string>
+    <string name="setup_check_root">Root shell</string>
+    <string name="setup_check_tcpdump">Capture tool</string>
+    <string name="setup_check_hotspot">Wi-Fi hotspot</string>
+    <string name="setup_recheck">Check again</string>
+    <string name="setup_continue">Continue</string>
+    <string name="setup_continue_anyway">Continue anyway</string>
+</resources>

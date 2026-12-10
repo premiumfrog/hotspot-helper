@@ -1,0 +1,3 @@
+# SHA-256 pins for the upstream source tarballs, in sha256sum format.
+# Fill these in once from a download you have verified against the .sig files on tcpdump.org.
+# While a line is missing, build-tcpdump.sh only builds if the GPG signature verifies.
