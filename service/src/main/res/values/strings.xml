@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_capture">Capture</string>
+    <string name="channel_alerts">Capture problems</string>
+    <string name="notif_title">Hotspot Helper</string>
+    <string name="notif_starting">Starting capture…</string>
+    <string name="notif_capturing">%1$s on %2$s · %3$s packets</string>
+    <string name="notif_stopping">Stopping…</string>
+    <string name="notif_stop">Stop</string>
+    <string name="notif_error_title">Capture stopped</string>
+    <string name="mode_passive">Watching</string>
+    <string name="mode_blocking">Blocking</string>
+</resources>
