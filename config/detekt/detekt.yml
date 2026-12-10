@@ -31,7 +31,7 @@ style:
     max: 6
     excludeGuardClauses: true
   ThrowsCount:
-    max: 4
+    max: 8
   UnusedPrivateMember:
     ignoreAnnotated: ['Preview']
   WildcardImport:

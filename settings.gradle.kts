@@ -25,3 +25,4 @@ rootProject.name = "HotspotHelper"
 
 // Modules are added as each one lands; see the module list in README.md.
 include(":core:model")
+include(":parser")
