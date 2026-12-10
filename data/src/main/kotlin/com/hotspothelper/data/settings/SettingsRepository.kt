@@ -34,13 +34,21 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         store.edit { if (clean == null) it.remove(IFACE) else it[IFACE] = clean }
     }
 
-    suspend fun setSnaplen(mode: SnaplenMode) = store.edit { it[SNAPLEN] = mode.name }
+    suspend fun setSnaplen(mode: SnaplenMode) {
+        store.edit { it[SNAPLEN] = mode.name }
+    }
 
-    suspend fun setRotationMb(mb: Int) = setRanged(ROTATION, mb, AppSettings.ROTATION_RANGE_MB, "Rotation size")
+    suspend fun setRotationMb(mb: Int) {
+        setRanged(ROTATION, mb, AppSettings.ROTATION_RANGE_MB, "Rotation size")
+    }
 
-    suspend fun setRetentionTotalMb(mb: Int) = setRanged(RETENTION_MB, mb, AppSettings.RETENTION_RANGE_MB, "Storage limit")
+    suspend fun setRetentionTotalMb(mb: Int) {
+        setRanged(RETENTION_MB, mb, AppSettings.RETENTION_RANGE_MB, "Storage limit")
+    }
 
-    suspend fun setRetentionDays(days: Int) = setRanged(RETENTION_DAYS, days, AppSettings.RETENTION_DAYS_RANGE, "Retention")
+    suspend fun setRetentionDays(days: Int) {
+        setRanged(RETENTION_DAYS, days, AppSettings.RETENTION_DAYS_RANGE, "Retention")
+    }
 
     // @param servers List<String> - IP literals; empty means follow the phone's network
     suspend fun setUpstreamDns(servers: List<String>) {
@@ -53,9 +61,13 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         }
     }
 
-    suspend fun setOffloadHandling(handling: OffloadHandling) = store.edit { it[OFFLOAD] = handling.name }
+    suspend fun setOffloadHandling(handling: OffloadHandling) {
+        store.edit { it[OFFLOAD] = handling.name }
+    }
 
-    suspend fun setBlockedResponse(response: BlockedResponse) = store.edit { it[BLOCKED_RESPONSE] = response.name }
+    suspend fun setBlockedResponse(response: BlockedResponse) {
+        store.edit { it[BLOCKED_RESPONSE] = response.name }
+    }
 
     private suspend fun setRanged(key: Preferences.Key<Int>, value: Int, range: IntRange, label: String) {
         if (value !in range) throw InvalidSettingException("$label must be between ${range.first} and ${range.last}")
