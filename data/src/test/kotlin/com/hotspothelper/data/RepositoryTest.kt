@@ -1,0 +1,175 @@
+package com.hotspothelper.data
+
+import android.content.Context
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.room.Room
+import androidx.sqlite.db.SimpleSQLiteQuery
+import androidx.test.core.app.ApplicationProvider
+import com.hotspothelper.core.model.event.ClientRecord
+import com.hotspothelper.core.model.event.DnsEvent
+import com.hotspothelper.core.model.event.EventType
+import com.hotspothelper.core.model.event.Transport
+import com.hotspothelper.core.model.rule.RuleKind
+import com.hotspothelper.core.model.session.CaptureMode
+import com.hotspothelper.core.model.session.StopReason
+import com.hotspothelper.data.db.FeedFilter
+import com.hotspothelper.data.db.FeedQuery
+import com.hotspothelper.data.db.HotspotDatabase
+import com.hotspothelper.data.event.EventBatch
+import com.hotspothelper.data.event.EventRepository
+import com.hotspothelper.data.retention.RetentionManager
+import com.hotspothelper.data.rule.AddRuleResult
+import com.hotspothelper.data.rule.RuleRepository
+import com.hotspothelper.data.session.SessionFiles
+import com.hotspothelper.data.session.SessionRepository
+import com.hotspothelper.data.settings.InvalidSettingException
+import com.hotspothelper.data.settings.SettingsRepository
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import java.io.File
+
+// Room and DataStore repositories against an in-memory database on the JVM.
+@RunWith(RobolectricTestRunner::class)
+class RepositoryTest {
+    @get:Rule
+    val temp = TemporaryFolder()
+
+    private lateinit var db: HotspotDatabase
+    private lateinit var files: SessionFiles
+    private lateinit var sessions: SessionRepository
+    private lateinit var events: EventRepository
+    private lateinit var rules: RuleRepository
+    private lateinit var settings: SettingsRepository
+
+    @Before
+    fun setUp() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        db = Room.inMemoryDatabaseBuilder(context, HotspotDatabase::class.java).allowMainThreadQueries().build()
+        files = SessionFiles(temp.newFolder("files"))
+        sessions = SessionRepository(db, files)
+        events = EventRepository(db, files)
+        rules = RuleRepository(db)
+        settings = SettingsRepository(PreferenceDataStoreFactory.create { File(temp.root, "settings.preferences_pb") })
+    }
+
+    @After
+    fun tearDown() = db.close()
+
+    @Test
+    fun deleteRemovesRowsAndFilesButNeverTheRunningSession() = runBlocking {
+        val id = sessions.create("wlan1", "192.168.43.0/24", CaptureMode.PASSIVE, 1_000)
+        File(files.dir(id), "capture-000.pcap").writeBytes(ByteArray(10))
+        events.insert(EventBatch(dns = listOf(dns(id, 1, "example.com"))))
+
+        assertFalse(sessions.delete(id))
+        sessions.finish(id, 2_000, StopReason.USER)
+        assertEquals(10L, sessions.get(id)?.sizeBytes)
+        assertTrue(sessions.delete(id))
+        assertEquals(null, sessions.get(id))
+        assertFalse(files.dir(id).exists())
+        assertEquals(emptyList<DnsEvent>(), events.dnsForSession(id))
+    }
+
+    @Test
+    fun reconcileClosesDanglingSessionsAndRemovesOrphanDirectories() = runBlocking {
+        val crashed = sessions.create("wlan1", "10.0.0.0/24", CaptureMode.BLOCKING, 1_000)
+        File(files.sessionsDir, "999").mkdirs()
+        sessions.reconcile(runningId = null)
+        assertEquals("INTERRUPTED", sessions.get(crashed)?.stopReason)
+        assertFalse(File(files.sessionsDir, "999").exists())
+    }
+
+    @Test
+    fun retentionKeepsTheRunningSession() = runBlocking {
+        settings.setRetentionTotalMb(100)
+        val old = sessions.create("wlan1", "10.0.0.0/24", CaptureMode.PASSIVE, 1)
+        sessions.finish(old, 2, StopReason.USER)
+        val running = sessions.create("wlan1", "10.0.0.0/24", CaptureMode.PASSIVE, 3)
+        val deleted = RetentionManager(sessions, settings).enforce(running, nowMillis = 400L * 24 * 60 * 60 * 1000)
+        assertEquals(listOf(old), deleted)
+        assertTrue(sessions.get(running) != null)
+    }
+
+    @Test
+    fun clientsAreMergedAndBlockedQueriesMarked() = runBlocking {
+        val id = sessions.create("wlan1", "192.168.43.0/24", CaptureMode.BLOCKING, 0)
+        val client = ClientRecord(id, "aa:bb:cc:dd:ee:ff", "192.168.43.2", null, 100, 200)
+        events.insert(EventBatch(dns = listOf(dns(id, 1, "ads.example.com", tsMicros = 5_000_000)), clients = listOf(client)))
+        events.labelClient(id, "192.168.43.2", "Laptop\u0007")
+        events.insert(EventBatch(clients = listOf(client.copy(firstSeenMicros = 50, lastSeenMicros = 900))))
+
+        val merged = events.observeClients(id).first().single()
+        assertEquals(50L, merged.firstSeenMicros)
+        assertEquals(900L, merged.lastSeenMicros)
+        assertEquals("Laptop", merged.label)
+        assertTrue(events.markBlocked(id, "192.168.43.2", "ADS.example.com.", atMillis = 6_000))
+        assertTrue(events.dnsForSession(id).single().blocked)
+    }
+
+    @Test
+    fun feedQueryFiltersAndTreatsSearchTextLiterally() = runBlocking {
+        val id = sessions.create("wlan1", "192.168.43.0/24", CaptureMode.PASSIVE, 0)
+        events.insert(EventBatch(dns = listOf(dns(id, 1, "a_b.example.com"), dns(id, 2, "axb.example.com"))))
+        val (sql, args) = FeedQuery.build(FeedFilter(sessionId = id, types = setOf(EventType.DNS), search = "a_b"))
+        val count = db.query(SimpleSQLiteQuery(sql, args.toTypedArray())).use { it.count }
+        assertEquals(1, count)
+    }
+
+    @Test
+    fun rulesAreValidatedNormalizedAndDeduplicated() = runBlocking {
+        assertTrue(rules.add(RuleKind.DOMAIN, "Ads.Example.COM.", null) is AddRuleResult.Added)
+        assertEquals(AddRuleResult.Duplicate, rules.add(RuleKind.DOMAIN, "ads.example.com", ""))
+        assertTrue(rules.add(RuleKind.DOMAIN, "bad name;rm -rf", null) is AddRuleResult.Invalid)
+        assertTrue(rules.add(RuleKind.CIDR, "0.0.0.0/0", null) is AddRuleResult.Invalid)
+        assertTrue(rules.add(RuleKind.IP, "10.0.0.9", "192.168.43.2") is AddRuleResult.Added)
+
+        val imported = rules.importHosts("0.0.0.0 ads.example.com\n0.0.0.0 t.example.net\njunk junk\n".byteInputStream())
+        assertEquals(1, imported.added)
+        assertEquals(1, imported.duplicates)
+        assertEquals(1, imported.invalidLines)
+        assertEquals(3, rules.enabledValidated().size)
+    }
+
+    @Test
+    fun settingsRejectBadInputAndFallBackOnBadStoredValues() = runBlocking {
+        settings.setInterfaceOverride("wlan2")
+        settings.setUpstreamDns(listOf("1.1.1.1", " 2606:4700:4700::1111 "))
+        val current = settings.current()
+        assertEquals("wlan2", current.interfaceOverride)
+        assertEquals(listOf("1.1.1.1", "2606:4700:4700::1111"), current.upstreamDns)
+        assertThrows { settings.setInterfaceOverride("wlan0; reboot") }
+        assertThrows { settings.setRotationMb(1) }
+        assertThrows { settings.setUpstreamDns(listOf("dns.google")) }
+    }
+
+    private suspend fun assertThrows(block: suspend () -> Unit) {
+        val thrown = runCatching { block() }.exceptionOrNull()
+        assertTrue("expected InvalidSettingException, got $thrown", thrown is InvalidSettingException)
+    }
+
+    private fun dns(sessionId: Long, seq: Long, name: String, tsMicros: Long = seq) = DnsEvent(
+        id = (sessionId shl 32) + seq,
+        sessionId = sessionId,
+        tsMicros = tsMicros,
+        clientIp = "192.168.43.2",
+        serverIp = "192.168.43.1",
+        transport = Transport.UDP,
+        qname = name,
+        qtype = 1,
+        rcode = 0,
+        answers = emptyList(),
+        latencyMs = null,
+        blocked = false,
+        ref = null,
+    )
+}
