@@ -34,7 +34,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.hotspothelper.core.model.event.EventType
@@ -86,8 +85,8 @@ fun LiveScreen(state: LiveUiState, older: LazyPagingItems<FeedItem>, actions: Li
             }
         }
         val liveKeys = remember(state.items) { state.items.mapTo(HashSet()) { it.key } }
-        val historyEmpty = older.itemCount == 0 && older.loadState.refresh !is LoadState.Loading
-        if (state.items.isEmpty() && historyEmpty) {
+        // Empty means nothing live and nothing paged; a refresh that never settles must not leave a blank screen.
+        if (state.items.isEmpty() && older.itemCount == 0) {
             EmptyFeed(state.filter)
             return
         }

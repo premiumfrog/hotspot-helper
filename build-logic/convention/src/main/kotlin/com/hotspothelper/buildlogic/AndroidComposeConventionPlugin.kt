@@ -1,8 +1,11 @@
 package com.hotspothelper.buildlogic
 
 import com.android.build.api.dsl.CommonExtension
+import com.android.build.api.variant.ApplicationAndroidComponentsExtension
+import com.android.build.api.variant.LibraryAndroidComponentsExtension
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.dependencies
 import org.gradle.kotlin.dsl.getByType
 
@@ -13,6 +16,17 @@ class AndroidComposeConventionPlugin : Plugin<Project> {
         pluginManager.apply("org.jetbrains.kotlin.plugin.compose")
         extensions.getByType(CommonExtension::class.java).apply {
             buildFeatures.compose = true
+        }
+        // Compose UI tests need the debug-only test manifest, so host tests run on debug only.
+        pluginManager.withPlugin("com.android.application") {
+            extensions.configure<ApplicationAndroidComponentsExtension> {
+                beforeVariants(selector().withBuildType("release")) { it.enableUnitTest = false }
+            }
+        }
+        pluginManager.withPlugin("com.android.library") {
+            extensions.configure<LibraryAndroidComponentsExtension> {
+                beforeVariants(selector().withBuildType("release")) { it.enableUnitTest = false }
+            }
         }
         dependencies {
             val bom = platform(libs.lib("androidx-compose-bom"))
