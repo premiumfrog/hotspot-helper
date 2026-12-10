@@ -21,27 +21,22 @@ data class InterfaceAddress(
 // Parses `ip -o -4 addr show` and `ip -o -6 addr show` output.
 // The output is untrusted text; unparseable lines are skipped, never thrown on.
 object IpAddrParser {
-    private val WHITESPACE = Regex("\\s+")
+    // "<index>: <name>[@peer] inet|inet6 <address>/<prefix> ... [scope <scope>]"
+    private val LINE = Regex("""^\s*\d+:\s+([^\s@]+)(?:@\S+)?\s+(inet6?)\s+([0-9A-Fa-f:.]+)/(\d{1,3})(?:\s.*)?$""")
+    private val LINK_SCOPE = Regex("""\sscope\s+link(\s|$)""")
 
     // @param lines List<String> - one-line-per-address output of `ip -o addr show`
     fun parse(lines: List<String>): List<InterfaceAddress> = lines.mapNotNull(::parseLine)
 
     // Example: `23: wlan1    inet 192.168.43.1/24 brd 192.168.43.255 scope global wlan1\       valid_lft forever`
     private fun parseLine(line: String): InterfaceAddress? {
-        val tokens = line.substringBefore('\\').trim().split(WHITESPACE)
-        if (tokens.size < 4 || !tokens[0].endsWith(":")) return null
-        val iface = InterfaceName.parse(tokens[1].substringBefore('@')) ?: return null
-        val familyIndex = tokens.indexOfFirst { it == "inet" || it == "inet6" }
-        if (familyIndex < 0 || familyIndex + 1 >= tokens.size) return null
-        val cidrText = tokens[familyIndex + 1]
-        val slash = cidrText.indexOf('/')
-        if (slash <= 0) return null
-        val address = IpAddress.parse(cidrText.substring(0, slash)) ?: return null
-        val prefix = cidrText.substring(slash + 1).toIntOrNull() ?: return null
-        if (prefix !in 0..address.bitLength) return null
-        if ((tokens[familyIndex] == "inet") != (address is IpAddress.V4)) return null
-        val scopeIndex = tokens.indexOf("scope")
-        val linkScope = scopeIndex >= 0 && tokens.getOrNull(scopeIndex + 1) == "link"
-        return InterfaceAddress(iface, address, prefix, linkScope)
+        val text = line.substringBefore('\\')
+        val match = LINE.matchEntire(text) ?: return null
+        val groups = match.groupValues
+        val iface = InterfaceName.parse(groups[1]) ?: return null
+        val address = IpAddress.parse(groups[3]) ?: return null
+        val prefix = groups[4].toInt()
+        val consistent = (groups[2] == "inet") == (address is IpAddress.V4) && prefix <= address.bitLength
+        return if (consistent) InterfaceAddress(iface, address, prefix, LINK_SCOPE.containsMatchIn(text)) else null
     }
 }

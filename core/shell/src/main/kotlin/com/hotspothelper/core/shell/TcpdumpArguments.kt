@@ -9,6 +9,7 @@ object TcpdumpArguments {
     const val LIBRARY_NAME = "libtcpdump.so"
     const val MIN_SNAPLEN = 64
     const val MAX_SNAPLEN = 262_144
+    private const val ARGUMENT_COUNT = 9
 
     // @param binary File - verified libtcpdump.so
     // @param iface InterfaceName - capture interface
@@ -20,15 +21,17 @@ object TcpdumpArguments {
 
     // Validates a vector received over binder; returns null when it is acceptable, otherwise the reason.
     fun check(argv: List<String>): String? {
-        if (argv.size != 9) return "unexpected argument count"
+        if (argv.size != ARGUMENT_COUNT) return "unexpected argument count"
         val binary = File(argv[0])
-        if (binary.name != LIBRARY_NAME || !binary.isAbsolute || argv[0].contains("..")) return "not the bundled tcpdump"
-        if (argv[1] != "-i" || InterfaceName.parse(argv[2])?.value != argv[2]) return "bad interface"
-        if (argv.subList(3, 5) != listOf("-n", "-U") || argv[5] != "-s") return "unexpected flags"
-        val snaplen = argv[6].toIntOrNull() ?: return "bad snaplen"
-        if (snaplen !in MIN_SNAPLEN..MAX_SNAPLEN) return "bad snaplen"
-        if (argv.subList(7, 9) != listOf("-w", "-")) return "unexpected output"
-        return null
+        val snaplen = argv[6].toIntOrNull()
+        return when {
+            binary.name != LIBRARY_NAME || !binary.isAbsolute || argv[0].contains("..") -> "not the bundled tcpdump"
+            argv[1] != "-i" || InterfaceName.parse(argv[2])?.value != argv[2] -> "bad interface"
+            argv.subList(3, 5) != listOf("-n", "-U") || argv[5] != "-s" -> "unexpected flags"
+            snaplen == null || snaplen !in MIN_SNAPLEN..MAX_SNAPLEN -> "bad snaplen"
+            argv.subList(7, 9) != listOf("-w", "-") -> "unexpected output"
+            else -> null
+        }
     }
 
     // A pidfile must live in the app's run directory and be a plain name.
