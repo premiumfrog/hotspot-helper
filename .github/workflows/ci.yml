@@ -26,6 +26,13 @@ jobs:
       # Renders each main screen on the JVM; the images are the ones committed in docs/screenshots.
       - name: Record screenshots
         run: ./gradlew --stacktrace :app:recordRoborazziDebug
+      # Artifacts can be hard to reach from some build machines, so the images also go to the log.
+      - name: Print screenshots
+        run: |
+          echo "SCREENSHOTS-BEGIN"
+          tar -czf - docs/screenshots/*.png | base64 -w 0
+          echo
+          echo "SCREENSHOTS-END"
       - name: Upload screenshots
         uses: actions/upload-artifact@v4
         with:

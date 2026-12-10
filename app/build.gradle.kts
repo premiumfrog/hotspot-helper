@@ -47,6 +47,10 @@ val tcpdumpSha256: Provider<String> = providers
     .orElse("")
 
 androidComponents {
+    // App unit tests are UI and screenshot tests; running them twice adds time and no coverage.
+    beforeVariants(selector().withBuildType("release")) { variant ->
+        variant.enableUnitTest = false
+    }
     onVariants { variant ->
         variant.buildConfigFields?.put(
             "TCPDUMP_SHA256",
