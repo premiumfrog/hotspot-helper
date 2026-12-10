@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -161,8 +162,9 @@ private fun SessionCard(session: SessionSummary, actions: SessionsActions) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                stringResource(
-                    R.string.sessions_summary,
+                pluralStringResource(
+                    R.plurals.sessions_summary,
+                    session.clientCount,
                     session.clientCount,
                     SessionFormat.count(session.packets),
                     SessionFormat.bytes(session.sizeBytes),
