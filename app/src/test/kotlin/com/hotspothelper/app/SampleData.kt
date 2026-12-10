@@ -1,8 +1,11 @@
 package com.hotspothelper.app
 
 import com.hotspothelper.core.model.event.ClientRecord
+import com.hotspothelper.core.model.event.DnsEvent
 import com.hotspothelper.core.model.event.EventType
 import com.hotspothelper.core.model.event.FeedItem
+import com.hotspothelper.core.model.event.PacketRef
+import com.hotspothelper.core.model.event.Transport
 import com.hotspothelper.core.model.hotspot.HotspotState
 import com.hotspothelper.core.model.net.InterfaceName
 import com.hotspothelper.core.model.net.IpAddress
@@ -13,8 +16,11 @@ import com.hotspothelper.core.model.session.CaptureMode
 import com.hotspothelper.core.model.session.CaptureStats
 import com.hotspothelper.core.model.session.SessionState
 import com.hotspothelper.core.model.settings.AppSettings
+import com.hotspothelper.data.event.EventDetail
 import com.hotspothelper.data.session.SessionSummary
 import com.hotspothelper.feature.dashboard.DashboardUiState
+import com.hotspothelper.feature.live.EventDetailUiState
+import com.hotspothelper.feature.live.HexDump
 import com.hotspothelper.feature.live.LiveUiState
 import com.hotspothelper.feature.rules.RulesUiState
 import com.hotspothelper.feature.sessions.SessionsUiState
@@ -54,6 +60,34 @@ internal object SampleData {
             feed(2, EventType.DNS, 7, "192.168.43.20", "telemetry.example.com", "A · blocked", blocked = true),
         ),
         clients = listOf("192.168.43.20", "192.168.43.57"),
+    )
+
+    // Ethernet/IPv4/UDP DNS response for api.example.org A 203.0.113.10, checksums valid.
+    private const val DNS_RESPONSE_HEX =
+        "a483e7129c01020000aa000108004500004d4d2c40004011160ec0a82b01c0a82b140035c958003933a0" +
+            "1a2b8180000100010000000003617069076578616d706c65036f72670000010001c00c000100010000012c0004cb00710a"
+
+    // The api.example.org lookup from the Live feed, opened.
+    val packet = EventDetailUiState(
+        loading = false,
+        detail = EventDetail.Dns(
+            DnsEvent(
+                id = 8,
+                sessionId = 7,
+                tsMicros = (NOW - 1_000) * MICROS,
+                clientIp = "192.168.43.20",
+                serverIp = "192.168.43.1",
+                transport = Transport.UDP,
+                qname = "api.example.org",
+                qtype = 1,
+                rcode = 0,
+                answers = listOf("203.0.113.10"),
+                latencyMs = 18,
+                blocked = false,
+                ref = PacketRef("7-0001.pcap", 4_096),
+            ),
+        ),
+        hex = HexDump.format(DNS_RESPONSE_HEX.chunked(2).map { it.toInt(16).toByte() }.toByteArray()),
     )
 
     val sessions = SessionsUiState(

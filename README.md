@@ -2,9 +2,9 @@
 
 See what devices on your rooted phone's Wi-Fi hotspot are doing (DNS, HTTP, TLS names) and block domains or IPs for them. Everything stays on the phone.
 
-| Dashboard | Live | Sessions | Rules | Settings |
-|---|---|---|---|---|
-| ![Dashboard](docs/screenshots/dashboard.png) | ![Live feed](docs/screenshots/live.png) | ![Sessions](docs/screenshots/sessions.png) | ![Rules](docs/screenshots/rules.png) | ![Settings](docs/screenshots/settings.png) |
+| Dashboard | Live | Packet | Sessions | Rules | Settings |
+|---|---|---|---|---|---|
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Live feed](docs/screenshots/live.png) | ![Packet detail](docs/screenshots/packet.png) | ![Sessions](docs/screenshots/sessions.png) | ![Rules](docs/screenshots/rules.png) | ![Settings](docs/screenshots/settings.png) |
 
 Screenshots use made-up sample data.
 

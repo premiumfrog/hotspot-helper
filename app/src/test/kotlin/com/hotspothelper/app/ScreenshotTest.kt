@@ -14,7 +14,9 @@ import com.hotspothelper.app.ui.TopLevel
 import com.hotspothelper.core.model.event.FeedItem
 import com.hotspothelper.feature.dashboard.DashboardActions
 import com.hotspothelper.feature.dashboard.DashboardScreen
+import com.hotspothelper.feature.live.EventDetailScreen
 import com.hotspothelper.feature.live.LiveActions
+import com.hotspothelper.feature.live.LiveRoutes
 import com.hotspothelper.feature.live.LiveScreen
 import com.hotspothelper.feature.rules.RulesActions
 import com.hotspothelper.feature.rules.RulesScreen
@@ -29,7 +31,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-// Renders each main screen with sample data for the README.
+// Renders each main screen and the packet detail screen with sample data for the README.
 // Captures are written only when recording (./gradlew :app:recordRoborazziDebug); a normal test run
 // still composes every screen, which catches crashes in the stateless UI.
 @RunWith(RobolectricTestRunner::class)
@@ -41,36 +43,42 @@ class ScreenshotTest {
     val compose = createComposeRule()
 
     @Test
-    fun dashboard() = shoot(TopLevel.DASHBOARD, "dashboard") {
+    fun dashboard() = shoot(TopLevel.DASHBOARD.route, "dashboard") {
         DashboardScreen(SampleData.dashboard, DashboardActions(), it)
     }
 
     @Test
-    fun live() = shoot(TopLevel.LIVE, "live") { modifier ->
+    fun live() = shoot(TopLevel.LIVE.route, "live") { modifier ->
         val older = flowOf(PagingData.empty<FeedItem>()).collectAsLazyPagingItems()
         LiveScreen(SampleData.live, older, LiveActions(), modifier)
     }
 
     @Test
-    fun sessions() = shoot(TopLevel.SESSIONS, "sessions") {
+    fun packet() = shoot(LiveRoutes.EVENT, "packet") {
+        EventDetailScreen(SampleData.packet, onAddToBlocklist = {}, modifier = it)
+    }
+
+    @Test
+    fun sessions() = shoot(TopLevel.SESSIONS.route, "sessions") {
         SessionsScreen(SampleData.sessions, SessionsActions(), it)
     }
 
     @Test
-    fun rules() = shoot(TopLevel.RULES, "rules") {
+    fun rules() = shoot(TopLevel.RULES.route, "rules") {
         RulesScreen(SampleData.rules, RulesActions(), it)
     }
 
     @Test
-    fun settings() = shoot(TopLevel.SETTINGS, "settings") {
+    fun settings() = shoot(TopLevel.SETTINGS.route, "settings") {
         SettingsScreen(SampleData.settings, onEdit = {}, onOpenDiagnostics = {}, modifier = it)
     }
 
+    // @param route String - destination whose title and bars the scaffold shows
     // @param name String - file name under docs/screenshots
-    private fun shoot(tab: TopLevel, name: String, screen: @Composable (androidx.compose.ui.Modifier) -> Unit) {
+    private fun shoot(route: String, name: String, screen: @Composable (androidx.compose.ui.Modifier) -> Unit) {
         compose.setContent {
             HotspotTheme(dark = true) {
-                AppScaffold(route = tab.route, onSelect = {}, onBack = {}) { modifier -> Box { screen(modifier) } }
+                AppScaffold(route = route, onSelect = {}, onBack = {}) { modifier -> Box { screen(modifier) } }
             }
         }
         compose.onRoot().captureRoboImage("../docs/screenshots/$name.png")
