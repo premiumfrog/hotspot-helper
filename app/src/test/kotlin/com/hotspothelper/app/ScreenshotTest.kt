@@ -33,7 +33,7 @@ import org.robolectric.annotation.GraphicsMode
 // still composes every screen, which catches crashes in the stateless UI.
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w411dp-h891dp-xxhdpi-night")
+@Config(qualifiers = "w411dp-h891dp-night-xxhdpi")
 class ScreenshotTest {
     @get:Rule
     val compose = createComposeRule()
