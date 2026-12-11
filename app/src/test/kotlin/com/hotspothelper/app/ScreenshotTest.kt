@@ -61,6 +61,10 @@ import org.robolectric.annotation.GraphicsMode
 // A plain Application: the real one starts root cleanup, which has no place in a UI test.
 @Config(application = Application::class, qualifiers = "w411dp-h891dp-night-xxhdpi")
 class ScreenshotTest {
+    private companion object {
+        const val FRAME_SETTLE_MS = 2_000L
+    }
+
     @get:Rule
     val compose = createComposeRule()
 
@@ -104,8 +108,10 @@ class ScreenshotTest {
         compose.onRoot().captureRoboImage("../docs/screenshots/widget.png")
     }
 
+    // The dialog never reports idle under Robolectric, so frames are stepped by hand instead of waiting.
     @Test
     fun scheduledRule() {
+        compose.mainClock.autoAdvance = false
         compose.setContent {
             HotspotTheme(ThemeChoice.DARK) {
                 AppScaffold(route = TopLevel.RULES.route, onSelect = {}, onBack = {}) { modifier ->
@@ -114,7 +120,7 @@ class ScreenshotTest {
                 AddRuleDialog(onDismiss = {}, startKind = RuleKind.DEVICE, startScheduled = true) { _, _, _, _ -> }
             }
         }
-        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(FRAME_SETTLE_MS)
         captureScreenRoboImage("../docs/screenshots/schedule.png")
     }
 
