@@ -40,8 +40,8 @@ The app only sees traffic while a session is capturing, so alerts, data use and 
 
 - **What:** a small widget showing whether a session is running, how many devices are connected, and data used in the current session. Tapping it opens the app.
 - **Modules:**
-  - New `:feature:widget` using Jetpack Glance, one new dependency.
-  - `:service`: updates the widget at most every 30 seconds while capturing, and once on stop.
+  - Built as a plain RemoteViews widget in `:service` instead of a Glance module: no new dependency, and it sits next to the notifications that already mirror the session.
+  - `HelperService` updates it at most every 30 seconds while capturing, and once on stop. No periodic wakeups.
 - **Test:** the widget's state mapping, plus a screenshot.
 
 ## 5. Scheduled blocking

@@ -12,9 +12,9 @@ Red light theme, for use in the dark:
 
 <img src="docs/screenshots/red-light.png" alt="Live feed in the red light theme" width="240">
 
-Data use per device, and the first-launch root notice:
+Data use per device, the first-launch root notice, and the home screen widget:
 
-<img src="docs/screenshots/data-use.png" alt="Data use per device this month" width="240"> <img src="docs/screenshots/root-notice.png" alt="Requires a rooted phone notice" width="240">
+<img src="docs/screenshots/data-use.png" alt="Data use per device this month" width="240"> <img src="docs/screenshots/root-notice.png" alt="Requires a rooted phone notice" width="240"> <img src="docs/screenshots/widget.png" alt="Home screen widget, capturing and idle" width="240">
 
 Screenshots use made-up sample data.
 

@@ -16,4 +16,13 @@
     <string name="notif_error_title">Capture stopped</string>
     <string name="mode_passive">Watching</string>
     <string name="mode_blocking">Blocking</string>
+    <string name="widget_description">Shows whether a capture is running, how many devices joined, and data so far.</string>
+    <string name="widget_idle">Not capturing</string>
+    <string name="widget_idle_hint">Tap to open</string>
+    <string name="widget_status">%1$s on %2$s</string>
+    <string name="widget_numbers">%1$s · %2$s</string>
+    <plurals name="widget_devices">
+        <item quantity="one">%d device</item>
+        <item quantity="other">%d devices</item>
+    </plurals>
 </resources>

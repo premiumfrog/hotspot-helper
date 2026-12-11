@@ -11,13 +11,23 @@ import com.hotspothelper.core.model.session.CaptureMode
 import com.hotspothelper.core.model.session.CaptureStats
 import com.hotspothelper.core.model.session.SessionState
 import com.hotspothelper.core.model.session.StopReason
+import com.hotspothelper.data.event.EventRepository
 import com.hotspothelper.service.notification.CaptureNotifications
 import com.hotspothelper.service.notification.DeviceAlerts
+import com.hotspothelper.service.widget.HotspotWidget
+import com.hotspothelper.service.widget.WidgetModel
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -30,6 +40,8 @@ class HelperService : Service() {
     @Inject lateinit var notifications: CaptureNotifications
 
     @Inject lateinit var deviceAlerts: DeviceAlerts
+
+    @Inject lateinit var events: EventRepository
 
     private val scope = MainScope()
     private var foreground = false
@@ -44,6 +56,22 @@ class HelperService : Service() {
                 .collect { (state, stats) -> render(state, stats) }
         }
         scope.launch { coordinator.newDevices.collect { devices -> deviceAlerts.notify(devices.associate { it.mac to it.ip }) } }
+        scope.launch { updateWidget() }
+    }
+
+    // Pushes to the home screen widget at most every 30 seconds; conflate keeps only the newest while waiting.
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun updateWidget() {
+        val devices = coordinator.state.flatMapLatest { state ->
+            if (state is SessionState.Capturing) events.observeClients(state.sessionId).map { it.size } else flowOf(0)
+        }
+        combine(coordinator.state, coordinator.stats, devices, WidgetModel::from)
+            .distinctUntilChanged()
+            .conflate()
+            .collect { model ->
+                HotspotWidget.push(this, model)
+                delay(WIDGET_INTERVAL_MS)
+            }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -96,6 +124,8 @@ class HelperService : Service() {
     }
 
     private fun finish() {
+        // The throttled updater may be mid-wait, so show the stop at once.
+        HotspotWidget.push(this, WidgetModel())
         if (foreground) ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         foreground = false
         stopSelf()
@@ -105,6 +135,7 @@ class HelperService : Service() {
         private const val ACTION_START = "com.hotspothelper.action.START"
         private const val ACTION_STOP = "com.hotspothelper.action.STOP"
         private const val EXTRA_MODE = "mode"
+        private const val WIDGET_INTERVAL_MS = 30_000L
 
         fun startIntent(context: Context, mode: CaptureMode): Intent =
             Intent(context, HelperService::class.java).setAction(ACTION_START).putExtra(EXTRA_MODE, mode.name)
