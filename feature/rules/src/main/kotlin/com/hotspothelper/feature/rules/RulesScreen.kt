@@ -8,11 +8,10 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -244,7 +243,6 @@ private fun kindLabel(kind: RuleKind): String = when (kind) {
 
 // Add-rule dialog. Public with start values so the screenshot test can show the schedule fields.
 // @param onConfirm (RuleKind, String, String, RuleSchedule?) -> Unit - kind, value, scope or fallback IP, schedule
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AddRuleDialog(
     onDismiss: () -> Unit,
@@ -265,7 +263,7 @@ fun AddRuleDialog(
         title = { Text(stringResource(R.string.rules_add)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     RuleKind.entries.forEach { option ->
                         FilterChip(selected = kind == option, onClick = { kind = option }, label = { Text(kindLabel(option)) })
                     }
@@ -293,7 +291,7 @@ fun AddRuleDialog(
                     Text(stringResource(R.string.rules_schedule), modifier = Modifier.padding(start = 8.dp))
                 }
                 if (scheduled) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         DayOfWeek.entries.forEach { day ->
                             FilterChip(
                                 selected = day in days,
