@@ -10,10 +10,12 @@ import com.hotspothelper.core.shell.ShellCommand
 // @param resolverPort Int - port of the in-app DNS resolver
 // @param hostRules List<ValidatedRule.Host> - enabled IP/CIDR rules
 // @param dohProviders List<IpAddress> - DNS-over-HTTPS endpoints to drop
+// @param deviceRules List<ValidatedRule.Device> - devices cut off entirely
 data class BlockPlan(
     val iface: InterfaceName,
     val resolverPort: Int = DEFAULT_RESOLVER_PORT,
     val hostRules: List<ValidatedRule.Host> = emptyList(),
+    val deviceRules: List<ValidatedRule.Device> = emptyList(),
     val dohProviders: List<IpAddress> = DohProviders.addresses,
 ) {
     init {
@@ -34,6 +36,10 @@ sealed interface NetfilterStep {
 
     // Inserts the jump only when `check` (the same rule with -C) reports it missing.
     data class EnsureJump(val check: ShellCommand, override val command: ShellCommand) : NetfilterStep
+
+    // Runs `command`; when it fails (e.g. the kernel lacks the MAC match) runs `fallback`, which must succeed.
+    // With no fallback the rule is skipped, so one unsupported device rule never stops block mode.
+    data class Fallback(override val command: ShellCommand, val fallback: ShellCommand?) : NetfilterStep
 
     // Repeats until the command fails, bounded, to remove every copy of a rule.
     data class RepeatUntilFail(override val command: ShellCommand) : NetfilterStep

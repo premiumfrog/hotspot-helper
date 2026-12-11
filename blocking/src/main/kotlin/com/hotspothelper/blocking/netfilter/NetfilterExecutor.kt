@@ -44,6 +44,12 @@ class NetfilterExecutor(private val runner: CommandRunner) {
                 val result = runner.run(step.command)
                 if (!result.isSuccess) throw NetfilterException(step.command, result.stderr.joinToString(" "))
             }
+            is NetfilterStep.Fallback -> {
+                if (runner.run(step.command).isSuccess) return
+                val fallback = step.fallback ?: return
+                val result = runner.run(fallback)
+                if (!result.isSuccess) throw NetfilterException(fallback, result.stderr.joinToString(" "))
+            }
             is NetfilterStep.RepeatUntilFail -> error("not an apply step")
         }
     }

@@ -23,6 +23,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
@@ -46,6 +48,10 @@ class BlockSession(
     @Volatile
     private var configured: List<IpAddress> = emptyList()
 
+    // Rules currently in the resolver and netfilter; rule edits and the schedule tick both write it, under the lock.
+    private var applied: List<ValidatedRule> = emptyList()
+    private val reapplyLock = Mutex()
+
     private val resolver = BlockingDnsResolver(PlainUpstreamDns(servers = { configured.ifEmpty { upstreams } }))
     private var server: DnsResolverServer? = null
 
@@ -56,6 +62,7 @@ class BlockSession(
         applySettings(config)
         upstreams = usable(systemDns())
         val enabled = rules.enabledValidated()
+        applied = enabled
         resolver.matcher = BlocklistMatcher(enabled.filterIsInstance<ValidatedRule.Domain>())
         val listener = DnsResolverServer(BlockPlan.DEFAULT_RESOLVER_PORT, ::isHotspotClient, resolver)
         withContext(Dispatchers.IO) { listener.start() }
@@ -89,11 +96,12 @@ class BlockSession(
                 onBlocked(PendingBlock(query.tsMillis, query.client.toCanonicalString(), query.qname))
             }
         }
+        scope.launch { rules.observeAll().drop(1).collect { reapply(force = true) } }
+        // Schedules open and close on the minute; re-checking each minute only runs shell commands when the set changed.
         scope.launch {
-            rules.observeAll().drop(1).collect {
-                val enabled = rules.enabledValidated()
-                resolver.matcher = BlocklistMatcher(enabled.filterIsInstance<ValidatedRule.Domain>())
-                controller.update(plan(enabled))
+            while (isActive) {
+                delay(SCHEDULE_TICK_MS - System.currentTimeMillis() % SCHEDULE_TICK_MS)
+                reapply(force = false)
             }
         }
         scope.launch { settings.settings.distinctUntilChanged().collect(::applySettings) }
@@ -104,6 +112,14 @@ class BlockSession(
                 flushHits(final = false)
             }
         }
+    }
+
+    private suspend fun reapply(force: Boolean) = reapplyLock.withLock {
+        val enabled = rules.enabledValidated()
+        if (!force && enabled == applied) return@withLock
+        applied = enabled
+        resolver.matcher = BlocklistMatcher(enabled.filterIsInstance<ValidatedRule.Domain>())
+        controller.update(plan(enabled))
     }
 
     private suspend fun flushHits(final: Boolean) {
@@ -118,8 +134,11 @@ class BlockSession(
         configured = usable(config.upstreamDns.mapNotNull(IpAddress::parse))
     }
 
-    private fun plan(enabled: List<ValidatedRule>) =
-        BlockPlan(iface = hotspot.iface, hostRules = enabled.filterIsInstance<ValidatedRule.Host>())
+    private fun plan(enabled: List<ValidatedRule>) = BlockPlan(
+        iface = hotspot.iface,
+        hostRules = enabled.filterIsInstance<ValidatedRule.Host>(),
+        deviceRules = enabled.filterIsInstance<ValidatedRule.Device>(),
+    )
 
     private fun isHotspotClient(address: IpAddress): Boolean =
         address != hotspot.gateway && (address in hotspot.subnet || hotspot.ipv6Prefixes.any { address in it })
@@ -129,6 +148,7 @@ class BlockSession(
 
     private companion object {
         const val HIT_INTERVAL_MS = 10_000L
+        const val SCHEDULE_TICK_MS = 60_000L
     }
 }
 

@@ -3,6 +3,7 @@ package com.hotspothelper.data.rule
 import androidx.room.withTransaction
 import com.hotspothelper.core.model.rule.BlockRule
 import com.hotspothelper.core.model.rule.RuleKind
+import com.hotspothelper.core.model.rule.RuleSchedule
 import com.hotspothelper.core.model.rule.RuleValidation
 import com.hotspothelper.core.model.rule.RuleValidator
 import com.hotspothelper.core.model.rule.ValidatedRule
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.io.InputStream
+import java.time.LocalDateTime
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -37,9 +39,11 @@ class RuleRepository @Inject constructor(private val db: HotspotDatabase) {
 
     // @param kind RuleKind - what the value is
     // @param value String - user text
-    // @param scopeClientIp String? - null or blank for all clients
-    suspend fun add(kind: RuleKind, value: String, scopeClientIp: String?): AddRuleResult {
-        val draft = BlockRule(0, kind, value.trim(), scopeClientIp?.trim()?.takeIf { it.isNotEmpty() }, enabled = true, hits = 0)
+    // @param scopeClientIp String? - null or blank for all clients; for DEVICE, the fallback IP
+    // @param schedule RuleSchedule? - null for always
+    suspend fun add(kind: RuleKind, value: String, scopeClientIp: String?, schedule: RuleSchedule? = null): AddRuleResult {
+        val scope = scopeClientIp?.trim()?.takeIf { it.isNotEmpty() }
+        val draft = BlockRule(0, kind, value.trim(), scope, enabled = true, hits = 0, schedule = schedule)
         return when (val checked = RuleValidator.validate(draft)) {
             is RuleValidation.Invalid -> AddRuleResult.Invalid(checked.message)
             is RuleValidation.Valid -> {
@@ -65,10 +69,15 @@ class RuleRepository @Inject constructor(private val db: HotspotDatabase) {
 
     suspend fun clear() = dao.clear()
 
-    // Enabled rules that still validate; a row edited outside the app cannot reach the system unchecked.
-    suspend fun enabledValidated(): List<ValidatedRule> = dao.enabled().mapNotNull { row ->
-        (row.toModel()?.let(RuleValidator::validate) as? RuleValidation.Valid)?.rule
+    // Enabled rules in force at `now` that still validate; a row edited outside the app cannot reach the system unchecked.
+    // @param now LocalDateTime - local wall clock, for schedules
+    suspend fun enabledValidated(now: LocalDateTime = LocalDateTime.now()): List<ValidatedRule> = dao.enabled().mapNotNull { row ->
+        val rule = row.toModel()?.takeIf { it.schedule?.isActive(now) ?: true } ?: return@mapNotNull null
+        (RuleValidator.validate(rule) as? RuleValidation.Valid)?.rule
     }
+
+    // Schedules of enabled rules, for waking the app when one opens.
+    suspend fun enabledSchedules(): List<RuleSchedule> = dao.enabled().mapNotNull { it.toModel()?.schedule }
 
     // @param hits Map<Long, Long> - rule id to hits since the last call
     suspend fun addHits(hits: Map<Long, Long>) {
@@ -85,13 +94,25 @@ class RuleRepository @Inject constructor(private val db: HotspotDatabase) {
             val value = when (rule) {
                 is ValidatedRule.Domain -> rule.name.value
                 is ValidatedRule.Host -> if (draft.kind == RuleKind.IP) rule.target.network.toCanonicalString() else rule.target.toString()
+                is ValidatedRule.Device -> rule.mac
             }
-            return RuleEntity(kind = draft.kind.name, value = value, scope = rule.scope?.toCanonicalString() ?: ALL_CLIENTS, enabled = true)
+            val scope = (rule as? ValidatedRule.Device)?.fallbackIp ?: rule.scope
+            val schedule = draft.schedule
+            return RuleEntity(
+                kind = draft.kind.name,
+                value = value,
+                scope = scope?.toCanonicalString() ?: ALL_CLIENTS,
+                enabled = true,
+                scheduleDays = schedule?.dayBits ?: 0,
+                scheduleStart = schedule?.startMinute ?: 0,
+                scheduleEnd = schedule?.endMinute ?: 0,
+            )
         }
 
         fun RuleEntity.toModel(): BlockRule? {
             val kind = RuleKind.entries.firstOrNull { it.name == kind } ?: return null
-            return BlockRule(id, kind, value, scope.takeIf { it.isNotEmpty() }, enabled, hits)
+            val schedule = RuleSchedule.fromStorage(scheduleDays, scheduleStart, scheduleEnd)
+            return BlockRule(id, kind, value, scope.takeIf { it.isNotEmpty() }, enabled, hits, schedule)
         }
     }
 }

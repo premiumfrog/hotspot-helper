@@ -104,6 +104,7 @@ object IptablesRuleBuilder {
             )
         }
         plan.hostRules.filter { family.matches(it.target.network) }.forEach { rule -> add(NetfilterStep.Run(hostRule(family, rule))) }
+        plan.deviceRules.forEach { rule -> add(deviceRule(family, rule)) }
         add(jump(family, "filter", "FORWARD", plan.iface, FILTER_CHAIN))
     }
 
@@ -112,6 +113,16 @@ object IptablesRuleBuilder {
         rule.scope?.let { args += listOf("-s", it.toCanonicalString()) }
         args += listOf("-d", rule.target.toString(), "-m", "comment", "--comment", "$RULE_COMMENT_PREFIX${rule.id}", "-j", "DROP")
         return cmd(family, "filter", args)
+    }
+
+    // MAC first; the device's IP only when the kernel has no MAC match and the IP is in this family.
+    private fun deviceRule(family: Family, rule: ValidatedRule.Device): NetfilterStep {
+        val comment = listOf("-m", "comment", "--comment", "$RULE_COMMENT_PREFIX${rule.id}", "-j", "DROP")
+        val byMac = cmd(family, "filter", listOf("-A", FILTER_CHAIN, "-m", "mac", "--mac-source", rule.mac) + comment)
+        val byIp = rule.fallbackIp?.takeIf { family.matches(it) }?.let { ip ->
+            cmd(family, "filter", listOf("-A", FILTER_CHAIN, "-s", ip.toCanonicalString()) + comment)
+        }
+        return NetfilterStep.Fallback(byMac, byIp)
     }
 
     private fun jump(family: Family, table: String, parent: String, iface: InterfaceName, chain: String) = NetfilterStep.EnsureJump(

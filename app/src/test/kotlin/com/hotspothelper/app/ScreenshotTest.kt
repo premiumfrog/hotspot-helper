@@ -26,6 +26,7 @@ import com.hotspothelper.app.ui.HotspotTheme
 import com.hotspothelper.app.ui.RootNotice
 import com.hotspothelper.app.ui.TopLevel
 import com.hotspothelper.core.model.event.FeedItem
+import com.hotspothelper.core.model.rule.RuleKind
 import com.hotspothelper.core.model.session.CaptureMode
 import com.hotspothelper.core.model.settings.ThemeChoice
 import com.hotspothelper.feature.dashboard.DashboardActions
@@ -36,6 +37,8 @@ import com.hotspothelper.feature.live.EventDetailScreen
 import com.hotspothelper.feature.live.LiveActions
 import com.hotspothelper.feature.live.LiveRoutes
 import com.hotspothelper.feature.live.LiveScreen
+import com.hotspothelper.feature.rules.AddRuleForm
+import com.hotspothelper.feature.rules.RuleDraft
 import com.hotspothelper.feature.rules.RulesActions
 import com.hotspothelper.feature.rules.RulesScreen
 import com.hotspothelper.feature.sessions.SessionsActions
@@ -100,6 +103,16 @@ class ScreenshotTest {
             }
         }
         compose.onRoot().captureRoboImage("../docs/screenshots/widget.png")
+    }
+
+    // The add-rule form outside its dialog: a text field in a Robolectric dialog window never reports idle.
+    @Test
+    fun scheduledRule() = shoot(TopLevel.RULES.route, "schedule") { modifier ->
+        val draft = RuleDraft(RuleKind.DEVICE, scheduled = true).apply {
+            value = "3c:22:fb:45:10:7e"
+            scope = "192.168.43.57"
+        }
+        AddRuleForm(draft, modifier.padding(24.dp))
     }
 
     @Test

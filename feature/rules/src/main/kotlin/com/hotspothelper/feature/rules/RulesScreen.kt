@@ -1,7 +1,14 @@
 package com.hotspothelper.feature.rules
 
+import android.app.AlarmManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,12 +19,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -25,9 +36,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
@@ -35,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,12 +53,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hotspothelper.core.model.rule.BlockRule
 import com.hotspothelper.core.model.rule.RuleKind
+import com.hotspothelper.core.model.rule.RuleSchedule
+import java.time.DayOfWeek
+import java.time.format.TextStyle
+import java.util.Locale
 
 object RulesTags {
     const val ADD = "rules_add"
@@ -109,9 +123,11 @@ fun RulesRoute(viewModel: RulesViewModel = hiltViewModel()) {
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
     if (adding) {
-        AddRuleDialog(onDismiss = { adding = false }) { kind, value, scope ->
-            viewModel.add(kind, value, scope)
+        val context = LocalContext.current
+        AddRuleDialog(onDismiss = { adding = false }) { kind, value, scope, schedule ->
+            viewModel.add(kind, value, scope, schedule)
             adding = false
+            if (schedule != null) askForExactAlarms(context)
         }
     }
     if (clearing) {
@@ -128,6 +144,14 @@ fun RulesRoute(viewModel: RulesViewModel = hiltViewModel()) {
             dismissButton = { TextButton(onClick = { clearing = false }) { Text(stringResource(R.string.rules_cancel)) } },
         )
     }
+}
+
+// Starting block mode on schedule needs exact alarms, which Android 12+ leaves to the user. Opens that one setting.
+private fun askForExactAlarms(context: Context) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+    if (context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()) return
+    val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}"))
+    runCatching { context.startActivity(intent) }
 }
 
 @Composable
@@ -187,12 +211,16 @@ private fun RuleRow(rule: BlockRule, actions: RulesActions) {
                 stringResource(
                     R.string.rules_row_detail,
                     kindLabel(rule.kind),
-                    rule.scopeClientIp ?: stringResource(R.string.rules_scope_all),
+                    rule.scopeClientIp
+                        ?: stringResource(if (rule.kind == RuleKind.DEVICE) R.string.rules_mac_only else R.string.rules_scope_all),
                     rule.hits,
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            rule.schedule?.let { schedule ->
+                Text(scheduleLabel(schedule), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+            }
         }
         Switch(
             checked = rule.enabled,
@@ -211,51 +239,147 @@ private fun kindLabel(kind: RuleKind): String = when (kind) {
     RuleKind.SUFFIX -> stringResource(R.string.rules_kind_suffix)
     RuleKind.IP -> stringResource(R.string.rules_kind_ip)
     RuleKind.CIDR -> stringResource(R.string.rules_kind_cidr)
+    RuleKind.DEVICE -> stringResource(R.string.rules_kind_device)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+// What the add-rule form is editing. Plain state holder, so a screenshot can render the form with set values.
+@Stable
+class RuleDraft(kind: RuleKind = RuleKind.DOMAIN, scheduled: Boolean = false) {
+    var kind by mutableStateOf(kind)
+    var value by mutableStateOf("")
+    var scope by mutableStateOf("")
+    var scheduled by mutableStateOf(scheduled)
+    var days by mutableStateOf(DEFAULT_DAYS)
+    var from by mutableStateOf(DEFAULT_FROM)
+    var to by mutableStateOf(DEFAULT_TO)
+
+    // Null when the schedule is off, or on but incomplete.
+    val schedule: RuleSchedule? get() = if (scheduled) parseSchedule(days, from, to) else null
+
+    val canSave: Boolean get() = value.isNotBlank() && (!scheduled || schedule != null)
+}
+
+// @param onConfirm (RuleKind, String, String, RuleSchedule?) -> Unit - kind, value, scope or fallback IP, schedule
 @Composable
-private fun AddRuleDialog(onDismiss: () -> Unit, onConfirm: (RuleKind, String, String) -> Unit) {
-    var kind by remember { mutableStateOf(RuleKind.DOMAIN) }
-    var value by remember { mutableStateOf("") }
-    var scope by remember { mutableStateOf("") }
+fun AddRuleDialog(onDismiss: () -> Unit, onConfirm: (RuleKind, String, String, RuleSchedule?) -> Unit) {
+    val draft = remember { RuleDraft() }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.rules_add)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    RuleKind.entries.forEachIndexed { index, option ->
-                        SegmentedButton(
-                            selected = kind == option,
-                            onClick = { kind = option },
-                            shape = SegmentedButtonDefaults.itemShape(index, RuleKind.entries.size),
-                        ) { Text(kindLabel(option), maxLines = 1) }
-                    }
-                }
-                OutlinedTextField(
-                    value = value,
-                    onValueChange = { value = it.take(MAX_INPUT) },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.rules_value)) },
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
-                )
-                OutlinedTextField(
-                    value = scope,
-                    onValueChange = { scope = it.take(MAX_INPUT) },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.rules_scope)) },
-                    placeholder = { Text(stringResource(R.string.rules_scope_all)) },
-                )
-            }
-        },
+        text = { AddRuleForm(draft) },
         confirmButton = {
-            TextButton(onClick = {
-                onConfirm(kind, value, scope)
-            }, enabled = value.isNotBlank()) { Text(stringResource(R.string.rules_save)) }
+            TextButton(onClick = { onConfirm(draft.kind, draft.value, draft.scope, draft.schedule) }, enabled = draft.canSave) {
+                Text(stringResource(R.string.rules_save))
+            }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.rules_cancel)) } },
     )
 }
+
+@Composable
+fun AddRuleForm(draft: RuleDraft, modifier: Modifier = Modifier) {
+    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            RuleKind.entries.forEach { option ->
+                FilterChip(selected = draft.kind == option, onClick = { draft.kind = option }, label = { Text(kindLabel(option)) })
+            }
+        }
+        val device = draft.kind == RuleKind.DEVICE
+        OutlinedTextField(
+            value = draft.value,
+            onValueChange = { draft.value = it.take(MAX_INPUT) },
+            singleLine = true,
+            label = { Text(stringResource(if (device) R.string.rules_value_device else R.string.rules_value)) },
+            textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = draft.scope,
+            onValueChange = { draft.scope = it.take(MAX_INPUT) },
+            singleLine = true,
+            label = { Text(stringResource(if (device) R.string.rules_scope_device else R.string.rules_scope)) },
+            placeholder = { if (!device) Text(stringResource(R.string.rules_scope_all)) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(
+            Modifier.fillMaxWidth().toggleable(draft.scheduled, role = Role.Checkbox) { draft.scheduled = it },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Checkbox(checked = draft.scheduled, onCheckedChange = null)
+            Text(stringResource(R.string.rules_schedule), modifier = Modifier.padding(start = 8.dp))
+        }
+        if (draft.scheduled) ScheduleFields(draft)
+    }
+}
+
+@Composable
+private fun ScheduleFields(draft: RuleDraft) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        DayOfWeek.entries.forEach { day ->
+            FilterChip(
+                selected = day in draft.days,
+                onClick = { draft.days = if (day in draft.days) draft.days - day else draft.days + day },
+                label = { Text(day.getDisplayName(TextStyle.NARROW, Locale.getDefault())) },
+            )
+        }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+            value = draft.from,
+            onValueChange = { draft.from = it.take(TIME_INPUT) },
+            singleLine = true,
+            label = { Text(stringResource(R.string.rules_from)) },
+            modifier = Modifier.weight(1f),
+        )
+        OutlinedTextField(
+            value = draft.to,
+            onValueChange = { draft.to = it.take(TIME_INPUT) },
+            singleLine = true,
+            label = { Text(stringResource(R.string.rules_to)) },
+            modifier = Modifier.weight(1f),
+        )
+    }
+    Text(
+        stringResource(R.string.rules_schedule_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+// "22:00" style times; null when a time is malformed or no day is picked.
+private fun parseSchedule(days: Set<DayOfWeek>, from: String, to: String): RuleSchedule? {
+    val start = minuteOfDay(from) ?: return null
+    val end = minuteOfDay(to) ?: return null
+    return if (days.isEmpty()) null else RuleSchedule(days, start, end)
+}
+
+private fun minuteOfDay(text: String): Int? {
+    val match = TIME.matchEntire(text.trim()) ?: return null
+    val (hour, minute) = match.destructured
+    return (hour.toInt() * MINUTES_PER_HOUR + minute.toInt()).takeIf { hour.toInt() < HOURS && minute.toInt() < MINUTES_PER_HOUR }
+}
+
+// "Weekdays · 22:00–07:00" for the rule row.
+@Composable
+private fun scheduleLabel(schedule: RuleSchedule): String {
+    val days = when (schedule.days) {
+        DayOfWeek.entries.toSet() -> stringResource(R.string.rules_every_day)
+        DEFAULT_DAYS -> stringResource(R.string.rules_weekdays)
+        else -> DayOfWeek.entries.filter {
+            it in schedule.days
+        }.joinToString(", ") { it.getDisplayName(TextStyle.SHORT, Locale.getDefault()) }
+    }
+    return "$days · ${clock(schedule.startMinute)}–${clock(schedule.endMinute)}"
+}
+
+private fun clock(minute: Int) = "%02d:%02d".format(Locale.ROOT, minute / MINUTES_PER_HOUR, minute % MINUTES_PER_HOUR)
+
+private val TIME = Regex("(\\d{1,2}):(\\d{2})")
+private val DEFAULT_DAYS = setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY)
+private const val DEFAULT_FROM = "22:00"
+private const val DEFAULT_TO = "07:00"
+private const val TIME_INPUT = 5
+private const val HOURS = 24
+private const val MINUTES_PER_HOUR = 60
 
 private const val MAX_INPUT = 253

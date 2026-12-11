@@ -6,6 +6,9 @@ import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.room.Room
 import androidx.sqlite.db.SimpleSQLiteQuery
+import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.db.SupportSQLiteOpenHelper
+import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
 import com.hotspothelper.core.model.event.ClientRecord
 import com.hotspothelper.core.model.event.DnsEvent
@@ -13,6 +16,7 @@ import com.hotspothelper.core.model.event.EventType
 import com.hotspothelper.core.model.event.FlowRecord
 import com.hotspothelper.core.model.event.Transport
 import com.hotspothelper.core.model.rule.RuleKind
+import com.hotspothelper.core.model.rule.RuleSchedule
 import com.hotspothelper.core.model.session.CaptureMode
 import com.hotspothelper.core.model.session.StopReason
 import com.hotspothelper.core.model.settings.ThemeChoice
@@ -33,6 +37,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -41,6 +46,8 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.File
+import java.time.DayOfWeek
+import java.time.LocalDateTime
 
 // Room and DataStore repositories against an in-memory database on the JVM.
 @RunWith(RobolectricTestRunner::class)
@@ -197,6 +204,65 @@ class RepositoryTest {
         assertEquals(1, imported.duplicates)
         assertEquals(1, imported.invalidLines)
         assertEquals(3, rules.enabledValidated().size)
+    }
+
+    @Test
+    fun scheduledRulesApplyOnlyInsideTheirWindow() = runBlocking {
+        val nights = RuleSchedule(setOf(DayOfWeek.MONDAY), 22 * 60, 7 * 60)
+        assertTrue(rules.add(RuleKind.DEVICE, "3C:22:FB:45:10:7E", "192.168.43.57", nights) is AddRuleResult.Added)
+        val stored = rules.observeAll().first().single()
+        assertEquals("3c:22:fb:45:10:7e", stored.value)
+        assertEquals(nights, stored.schedule)
+        // Mon 2026-12-07 23:00 is inside, the following Tuesday noon is not.
+        assertEquals(1, rules.enabledValidated(LocalDateTime.of(2026, 12, 7, 23, 0)).size)
+        assertEquals(0, rules.enabledValidated(LocalDateTime.of(2026, 12, 8, 12, 0)).size)
+        assertEquals(listOf(nights), rules.enabledSchedules())
+    }
+
+    // A version 1 rule table gains the schedule columns, keeps its rules, and passes Room's full schema check.
+    // The v1 file is made by building today's schema and rebuilding the rule table without the new columns.
+    @Test
+    fun migrationFromVersion1KeepsRulesAlwaysOn() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "migration-test.db"
+        context.deleteDatabase(name)
+        Room.databaseBuilder(context, HotspotDatabase::class.java, name).allowMainThreadQueries().build().apply {
+            RuleRepository(this).add(RuleKind.DOMAIN, "ads.example.com", null)
+            close()
+        }
+        val raw = FrameworkSQLiteOpenHelperFactory().create(
+            SupportSQLiteOpenHelper.Configuration.builder(context).name(name).callback(
+                object : SupportSQLiteOpenHelper.Callback(2) {
+                    override fun onCreate(db: SupportSQLiteDatabase) = Unit
+
+                    override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+                },
+            ).build(),
+        )
+        raw.writableDatabase.apply {
+            execSQL(
+                "CREATE TABLE `rule_v1` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `kind` TEXT NOT NULL, " +
+                    "`value` TEXT NOT NULL, `scope` TEXT NOT NULL, `enabled` INTEGER NOT NULL, `hits` INTEGER NOT NULL)",
+            )
+            execSQL("INSERT INTO rule_v1 SELECT id, kind, value, scope, enabled, hits FROM rule")
+            execSQL("DROP TABLE rule")
+            execSQL("ALTER TABLE rule_v1 RENAME TO rule")
+            execSQL("CREATE UNIQUE INDEX `index_rule_kind_value_scope` ON `rule` (`kind`, `value`, `scope`)")
+            version = 1
+        }
+        raw.close()
+        val migrated = Room.databaseBuilder(context, HotspotDatabase::class.java, name)
+            .addMigrations(HotspotDatabase.MIGRATION_1_2)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val rule = RuleRepository(migrated).observeAll().first().single()
+            assertEquals("ads.example.com", rule.value)
+            assertNull(rule.schedule)
+        } finally {
+            migrated.close()
+            context.deleteDatabase(name)
+        }
     }
 
     @Test

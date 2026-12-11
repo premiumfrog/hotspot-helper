@@ -5,11 +5,14 @@ import com.hotspothelper.core.model.net.IpAddress
 import com.hotspothelper.core.model.net.IpCidr
 
 // What a block rule matches on.
-// DOMAIN and SUFFIX are enforced by the DNS resolver, IP and CIDR by iptables.
-enum class RuleKind { DOMAIN, SUFFIX, IP, CIDR }
+// DOMAIN and SUFFIX are enforced by the DNS resolver; IP, CIDR and DEVICE by iptables.
+// DEVICE cuts all internet for one device, matched by MAC address.
+enum class RuleKind { DOMAIN, SUFFIX, IP, CIDR, DEVICE }
 
 // A block-mode rule as stored and shown.
-// @param scopeClientIp String? - null means all clients, otherwise one client source IP
+// @param scopeClientIp String? - null means all clients, otherwise one client source IP.
+//   For DEVICE it is the device's IP, used only when the kernel cannot match on MAC.
+// @param schedule RuleSchedule? - null means always in force
 data class BlockRule(
     val id: Long,
     val kind: RuleKind,
@@ -17,6 +20,7 @@ data class BlockRule(
     val scopeClientIp: String?,
     val enabled: Boolean,
     val hits: Long,
+    val schedule: RuleSchedule? = null,
 )
 
 // A rule whose value and scope passed validation, ready for the resolver or iptables.
@@ -28,6 +32,12 @@ sealed interface ValidatedRule {
         ValidatedRule
 
     data class Host(override val id: Long, val target: IpCidr, override val scope: IpAddress?) : ValidatedRule
+
+    // @param mac String - lowercase aa:bb:cc:dd:ee:ff
+    // @param fallbackIp IpAddress? - matched instead when the kernel lacks the MAC match
+    data class Device(override val id: Long, val mac: String, val fallbackIp: IpAddress?) : ValidatedRule {
+        override val scope: IpAddress? get() = null
+    }
 }
 
 // Result of checking user or file input for a rule.
@@ -58,8 +68,17 @@ object RuleValidator {
                 val cidr = IpCidr.parse(rule.value) ?: return RuleValidation.Invalid("'${rule.value}' is not a CIDR block")
                 hostRule(rule.id, cidr, scope)
             }
+            RuleKind.DEVICE -> {
+                val mac = rule.value.trim().lowercase().replace('-', ':')
+                if (!MAC.matches(mac) || mac == "ff:ff:ff:ff:ff:ff" || mac == "00:00:00:00:00:00") {
+                    return RuleValidation.Invalid("'${rule.value}' is not a MAC address")
+                }
+                RuleValidation.Valid(ValidatedRule.Device(rule.id, mac, scope))
+            }
         }
     }
+
+    private val MAC = Regex("[0-9a-f]{2}(:[0-9a-f]{2}){5}")
 
     private fun hostRule(id: Long, target: IpCidr, scope: IpAddress?): RuleValidation {
         if (scope != null && (scope is IpAddress.V4) != target.isIpv4) {
