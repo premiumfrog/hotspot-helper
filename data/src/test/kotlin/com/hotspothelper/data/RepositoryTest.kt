@@ -142,6 +142,13 @@ class RepositoryTest {
     }
 
     @Test
+    fun seenMacsAreReportedOnlyOnce() = runBlocking {
+        assertEquals(setOf("aa:aa:aa:aa:aa:01", "aa:aa:aa:aa:aa:02"), settings.markSeen(listOf("aa:aa:aa:aa:aa:01", "aa:aa:aa:aa:aa:02")))
+        assertEquals(setOf("aa:aa:aa:aa:aa:03"), settings.markSeen(listOf("aa:aa:aa:aa:aa:02", "aa:aa:aa:aa:aa:03")))
+        assertEquals(emptySet<String>(), settings.markSeen(listOf("aa:aa:aa:aa:aa:01")))
+    }
+
+    @Test
     fun retentionKeepsTheRunningSession() = runBlocking {
         settings.setRetentionTotalMb(100)
         val old = sessions.create("wlan1", "10.0.0.0/24", CaptureMode.PASSIVE, 1)

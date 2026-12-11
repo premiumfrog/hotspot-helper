@@ -8,6 +8,8 @@
     <string name="settings_theme_red">Red light (keeps night vision)</string>
     <string name="settings_alerts">Alerts</string>
     <string name="settings_new_device_alerts">New device alerts</string>
+    <string name="settings_watcher">Always-on watcher</string>
+    <string name="settings_watcher_hint">Alerts for new devices any time the hotspot is on, not only during a capture. Keeps a quiet notification up while switched on.</string>
     <string name="settings_new_device_alerts_hint">Notify when a device the app has never seen joins during a capture.</string>
     <string name="settings_capture">Capture</string>
     <string name="settings_interface">Hotspot interface</string>

@@ -54,6 +54,10 @@ class EventRepository @Inject constructor(
 ) {
     private val dao get() = db.events()
 
+    // True when a capture has ever stored this MAC.
+    // @param mac String - lowercase MAC address
+    suspend fun macKnown(mac: String): Boolean = dao.macKnown(mac)
+
     // @return List<ClientRecord> - devices whose MAC was never stored before, for the new device alert
     suspend fun insert(batch: EventBatch): List<ClientRecord> {
         if (batch.isEmpty) return emptyList()

@@ -48,6 +48,8 @@ object SettingsTags {
 
     const val NEW_DEVICE_ALERTS = "settings_new_device_alerts"
 
+    const val WATCHER = "settings_watcher"
+
     fun theme(choice: ThemeChoice) = "theme_${choice.name.lowercase()}"
 
     fun row(key: SettingKey) = "setting_${key.name.lowercase()}"
@@ -69,6 +71,7 @@ fun SettingsRoute(onOpenDiagnostics: () -> Unit, viewModel: SettingsViewModel = 
             onOpenDiagnostics = onOpenDiagnostics,
             onTheme = viewModel::setTheme,
             onNewDeviceAlerts = viewModel::setNewDeviceAlerts,
+            onWatcher = viewModel::setAlwaysOnWatcher,
         )
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
@@ -83,6 +86,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     onTheme: (ThemeChoice) -> Unit = {},
     onNewDeviceAlerts: (Boolean) -> Unit = {},
+    onWatcher: (Boolean) -> Unit = {},
 ) {
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         // First: it is the setting people change most, and the change shows at once.
@@ -100,23 +104,20 @@ fun SettingsScreen(
             }
         }
         Section(stringResource(R.string.settings_alerts))
-        Row(
-            Modifier.fillMaxWidth()
-                .toggleable(settings.newDeviceAlerts, role = Role.Switch, onValueChange = onNewDeviceAlerts)
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-                .testTag(SettingsTags.NEW_DEVICE_ALERTS),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.settings_new_device_alerts), style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    stringResource(R.string.settings_new_device_alerts_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Switch(checked = settings.newDeviceAlerts, onCheckedChange = null)
-        }
+        SwitchRow(
+            settings.newDeviceAlerts,
+            stringResource(R.string.settings_new_device_alerts),
+            stringResource(R.string.settings_new_device_alerts_hint),
+            onNewDeviceAlerts,
+            SettingsTags.NEW_DEVICE_ALERTS,
+        )
+        SwitchRow(
+            settings.alwaysOnWatcher,
+            stringResource(R.string.settings_watcher),
+            stringResource(R.string.settings_watcher_hint),
+            onWatcher,
+            SettingsTags.WATCHER,
+        )
         Section(stringResource(R.string.settings_capture))
         SettingRow(
             SettingKey.INTERFACE,
@@ -351,3 +352,20 @@ private fun <T> ChoiceDialog(
 }
 
 private const val MAX_INPUT = 200
+
+@Composable
+private fun SwitchRow(checked: Boolean, title: String, hint: String, onChange: (Boolean) -> Unit, tag: String) {
+    Row(
+        Modifier.fillMaxWidth()
+            .toggleable(checked, role = Role.Switch, onValueChange = onChange)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .testTag(tag),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked = checked, onCheckedChange = null)
+    }
+}

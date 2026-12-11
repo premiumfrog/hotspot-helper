@@ -17,6 +17,8 @@ enum class ThemeChoice { SYSTEM, DARK, LIGHT, BLACK, RED_LIGHT }
 // User settings, persisted in DataStore.
 // @param interfaceOverride String? - forces the hotspot interface when detection picks the wrong one
 // @param upstreamDns List<String> - empty means use the phone's current network DNS
+// @param alwaysOnWatcher Boolean - root watcher for new devices outside captures; keeps a notification up
+// @param rootNoticeSeen Boolean - the first-launch "requires root" notice was dismissed
 data class AppSettings(
     val interfaceOverride: String? = null,
     val snaplen: SnaplenMode = SnaplenMode.FULL,
@@ -28,6 +30,8 @@ data class AppSettings(
     val blockedResponse: BlockedResponse = BlockedResponse.ZERO_ADDRESS,
     val theme: ThemeChoice = ThemeChoice.SYSTEM,
     val newDeviceAlerts: Boolean = true,
+    val alwaysOnWatcher: Boolean = false,
+    val rootNoticeSeen: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_ROTATION_MB = 50
