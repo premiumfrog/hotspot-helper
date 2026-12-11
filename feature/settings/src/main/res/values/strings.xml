@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">Follow phone (light or dark)</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_black">Black (saves power on OLED)</string>
+    <string name="settings_theme_red">Red light (keeps night vision)</string>
     <string name="settings_capture">Capture</string>
     <string name="settings_interface">Hotspot interface</string>
     <string name="settings_auto">Detect automatically</string>

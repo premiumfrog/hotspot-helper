@@ -6,6 +6,10 @@ See what devices on your rooted phone's Wi-Fi hotspot are doing (DNS, HTTP, TLS 
 |---|---|---|---|---|---|
 | ![Dashboard](docs/screenshots/dashboard.png) | ![Live feed](docs/screenshots/live.png) | ![Packet detail](docs/screenshots/packet.png) | ![Sessions](docs/screenshots/sessions.png) | ![Rules](docs/screenshots/rules.png) | ![Settings](docs/screenshots/settings.png) |
 
+Red light theme, for use in the dark:
+
+<img src="docs/screenshots/red-light.png" alt="Live feed in the red light theme" width="240">
+
 Screenshots use made-up sample data.
 
 ## Build and install

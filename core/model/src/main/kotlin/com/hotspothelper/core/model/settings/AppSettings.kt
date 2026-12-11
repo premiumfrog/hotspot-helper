@@ -10,6 +10,10 @@ enum class OffloadHandling { DISABLE_DURING_BLOCK_MODE, LEAVE_UNCHANGED }
 // How the block-mode resolver answers a blocked name.
 enum class BlockedResponse { ZERO_ADDRESS, NXDOMAIN }
 
+// App colors. SYSTEM follows the phone's light/dark setting, using wallpaper colors on Android 12+.
+// RED_LIGHT is red on black only, to keep night vision in the dark.
+enum class ThemeChoice { SYSTEM, DARK, LIGHT, BLACK, RED_LIGHT }
+
 // User settings, persisted in DataStore.
 // @param interfaceOverride String? - forces the hotspot interface when detection picks the wrong one
 // @param upstreamDns List<String> - empty means use the phone's current network DNS
@@ -22,6 +26,7 @@ data class AppSettings(
     val upstreamDns: List<String> = emptyList(),
     val offloadHandling: OffloadHandling = OffloadHandling.DISABLE_DURING_BLOCK_MODE,
     val blockedResponse: BlockedResponse = BlockedResponse.ZERO_ADDRESS,
+    val theme: ThemeChoice = ThemeChoice.SYSTEM,
 ) {
     companion object {
         const val DEFAULT_ROTATION_MB = 50

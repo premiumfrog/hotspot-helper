@@ -12,6 +12,7 @@ import com.hotspothelper.app.ui.AppScaffold
 import com.hotspothelper.app.ui.HotspotTheme
 import com.hotspothelper.app.ui.TopLevel
 import com.hotspothelper.core.model.event.FeedItem
+import com.hotspothelper.core.model.settings.ThemeChoice
 import com.hotspothelper.feature.dashboard.DashboardActions
 import com.hotspothelper.feature.dashboard.DashboardScreen
 import com.hotspothelper.feature.live.EventDetailScreen
@@ -54,6 +55,12 @@ class ScreenshotTest {
     }
 
     @Test
+    fun redLight() = shoot(TopLevel.LIVE.route, "red-light", ThemeChoice.RED_LIGHT) { modifier ->
+        val older = flowOf(PagingData.empty<FeedItem>()).collectAsLazyPagingItems()
+        LiveScreen(SampleData.live, older, LiveActions(), modifier)
+    }
+
+    @Test
     fun packet() = shoot(LiveRoutes.EVENT, "packet") {
         EventDetailScreen(SampleData.packet, onAddToBlocklist = {}, modifier = it)
     }
@@ -75,9 +82,15 @@ class ScreenshotTest {
 
     // @param route String - destination whose title and bars the scaffold shows
     // @param name String - file name under docs/screenshots
-    private fun shoot(route: String, name: String, screen: @Composable (androidx.compose.ui.Modifier) -> Unit) {
+    // @param theme ThemeChoice - fixed, so renders don't depend on the host's light/dark setting
+    private fun shoot(
+        route: String,
+        name: String,
+        theme: ThemeChoice = ThemeChoice.DARK,
+        screen: @Composable (androidx.compose.ui.Modifier) -> Unit,
+    ) {
         compose.setContent {
-            HotspotTheme(dark = true) {
+            HotspotTheme(theme) {
                 AppScaffold(route = route, onSelect = {}, onBack = {}) { modifier -> Box { screen(modifier) } }
             }
         }

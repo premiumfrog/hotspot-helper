@@ -39,9 +39,12 @@ import com.hotspothelper.core.model.settings.AppSettings
 import com.hotspothelper.core.model.settings.BlockedResponse
 import com.hotspothelper.core.model.settings.OffloadHandling
 import com.hotspothelper.core.model.settings.SnaplenMode
+import com.hotspothelper.core.model.settings.ThemeChoice
 
 object SettingsTags {
     const val DIAGNOSTICS = "settings_diagnostics"
+
+    fun theme(choice: ThemeChoice) = "theme_${choice.name.lowercase()}"
 
     fun row(key: SettingKey) = "setting_${key.name.lowercase()}"
 }
@@ -56,15 +59,35 @@ fun SettingsRoute(onOpenDiagnostics: () -> Unit, viewModel: SettingsViewModel = 
     var editing by remember { mutableStateOf<SettingKey?>(null) }
     LaunchedEffect(viewModel) { viewModel.errors.collect { snackbar.showSnackbar(it) } }
     Box(Modifier.fillMaxSize()) {
-        SettingsScreen(settings, onEdit = { editing = it }, onOpenDiagnostics = onOpenDiagnostics)
+        SettingsScreen(settings, onEdit = { editing = it }, onOpenDiagnostics = onOpenDiagnostics, onTheme = viewModel::setTheme)
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
     editing?.let { key -> SettingDialog(key, settings, viewModel, onDismiss = { editing = null }) }
 }
 
 @Composable
-fun SettingsScreen(settings: AppSettings, onEdit: (SettingKey) -> Unit, onOpenDiagnostics: () -> Unit, modifier: Modifier = Modifier) {
+fun SettingsScreen(
+    settings: AppSettings,
+    onEdit: (SettingKey) -> Unit,
+    onOpenDiagnostics: () -> Unit,
+    modifier: Modifier = Modifier,
+    onTheme: (ThemeChoice) -> Unit = {},
+) {
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        // First: it is the setting people change most, and the change shows at once.
+        Section(stringResource(R.string.settings_theme))
+        ThemeChoice.entries.forEach { choice ->
+            Row(
+                Modifier.fillMaxWidth()
+                    .selectable(selected = choice == settings.theme, role = Role.RadioButton) { onTheme(choice) }
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                    .testTag(SettingsTags.theme(choice)),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = choice == settings.theme, onClick = null)
+                Text(themeLabel(choice), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 12.dp))
+            }
+        }
         Section(stringResource(R.string.settings_capture))
         SettingRow(
             SettingKey.INTERFACE,
@@ -138,6 +161,15 @@ private fun SettingRow(key: SettingKey, title: String, value: String, onEdit: (S
         Text(title, style = MaterialTheme.typography.bodyLarge)
         Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+@Composable
+private fun themeLabel(choice: ThemeChoice) = when (choice) {
+    ThemeChoice.SYSTEM -> stringResource(R.string.settings_theme_system)
+    ThemeChoice.DARK -> stringResource(R.string.settings_theme_dark)
+    ThemeChoice.LIGHT -> stringResource(R.string.settings_theme_light)
+    ThemeChoice.BLACK -> stringResource(R.string.settings_theme_black)
+    ThemeChoice.RED_LIGHT -> stringResource(R.string.settings_theme_red)
 }
 
 @Composable

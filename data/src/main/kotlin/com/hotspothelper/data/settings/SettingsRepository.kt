@@ -11,6 +11,7 @@ import com.hotspothelper.core.model.settings.AppSettings
 import com.hotspothelper.core.model.settings.BlockedResponse
 import com.hotspothelper.core.model.settings.OffloadHandling
 import com.hotspothelper.core.model.settings.SnaplenMode
+import com.hotspothelper.core.model.settings.ThemeChoice
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -69,6 +70,10 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         store.edit { it[BLOCKED_RESPONSE] = response.name }
     }
 
+    suspend fun setTheme(theme: ThemeChoice) {
+        store.edit { it[THEME] = theme.name }
+    }
+
     private suspend fun setRanged(key: Preferences.Key<Int>, value: Int, range: IntRange, label: String) {
         if (value !in range) throw InvalidSettingException("$label must be between ${range.first} and ${range.last}")
         store.edit { it[key] = value }
@@ -84,6 +89,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val UPSTREAM = stringPreferencesKey("upstream_dns")
         val OFFLOAD = stringPreferencesKey("offload_handling")
         val BLOCKED_RESPONSE = stringPreferencesKey("blocked_response")
+        val THEME = stringPreferencesKey("theme")
 
         // @param prefs Preferences - stored values, possibly from an older or tampered file
         fun decode(prefs: Preferences): AppSettings {
@@ -98,6 +104,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
                     .take(MAX_UPSTREAMS),
                 offloadHandling = enumOr(prefs[OFFLOAD], defaults.offloadHandling),
                 blockedResponse = enumOr(prefs[BLOCKED_RESPONSE], defaults.blockedResponse),
+                theme = enumOr(prefs[THEME], defaults.theme),
             )
         }
 
