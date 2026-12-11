@@ -37,7 +37,8 @@ import com.hotspothelper.feature.live.EventDetailScreen
 import com.hotspothelper.feature.live.LiveActions
 import com.hotspothelper.feature.live.LiveRoutes
 import com.hotspothelper.feature.live.LiveScreen
-import com.hotspothelper.feature.rules.AddRuleDialog
+import com.hotspothelper.feature.rules.AddRuleForm
+import com.hotspothelper.feature.rules.RuleDraft
 import com.hotspothelper.feature.rules.RulesActions
 import com.hotspothelper.feature.rules.RulesScreen
 import com.hotspothelper.feature.sessions.SessionsActions
@@ -61,10 +62,6 @@ import org.robolectric.annotation.GraphicsMode
 // A plain Application: the real one starts root cleanup, which has no place in a UI test.
 @Config(application = Application::class, qualifiers = "w411dp-h891dp-night-xxhdpi")
 class ScreenshotTest {
-    private companion object {
-        const val FRAME_SETTLE_MS = 2_000L
-    }
-
     @get:Rule
     val compose = createComposeRule()
 
@@ -108,20 +105,14 @@ class ScreenshotTest {
         compose.onRoot().captureRoboImage("../docs/screenshots/widget.png")
     }
 
-    // The dialog never reports idle under Robolectric, so frames are stepped by hand instead of waiting.
+    // The add-rule form outside its dialog: a text field in a Robolectric dialog window never reports idle.
     @Test
-    fun scheduledRule() {
-        compose.mainClock.autoAdvance = false
-        compose.setContent {
-            HotspotTheme(ThemeChoice.DARK) {
-                AppScaffold(route = TopLevel.RULES.route, onSelect = {}, onBack = {}) { modifier ->
-                    Box { RulesScreen(SampleData.rules, RulesActions(), modifier) }
-                }
-                AddRuleDialog(onDismiss = {}, startKind = RuleKind.DEVICE, startScheduled = true) { _, _, _, _ -> }
-            }
+    fun scheduledRule() = shoot(TopLevel.RULES.route, "schedule") { modifier ->
+        val draft = RuleDraft(RuleKind.DEVICE, scheduled = true).apply {
+            value = "3c:22:fb:45:10:7e"
+            scope = "192.168.43.57"
         }
-        compose.mainClock.advanceTimeBy(FRAME_SETTLE_MS)
-        captureScreenRoboImage("../docs/screenshots/schedule.png")
+        AddRuleForm(draft, modifier.padding(24.dp))
     }
 
     @Test

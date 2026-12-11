@@ -43,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -241,96 +242,107 @@ private fun kindLabel(kind: RuleKind): String = when (kind) {
     RuleKind.DEVICE -> stringResource(R.string.rules_kind_device)
 }
 
-// Add-rule dialog. Public with start values so the screenshot test can show the schedule fields.
+// What the add-rule form is editing. Plain state holder, so a screenshot can render the form with set values.
+@Stable
+class RuleDraft(kind: RuleKind = RuleKind.DOMAIN, scheduled: Boolean = false) {
+    var kind by mutableStateOf(kind)
+    var value by mutableStateOf("")
+    var scope by mutableStateOf("")
+    var scheduled by mutableStateOf(scheduled)
+    var days by mutableStateOf(DEFAULT_DAYS)
+    var from by mutableStateOf(DEFAULT_FROM)
+    var to by mutableStateOf(DEFAULT_TO)
+
+    // Null when the schedule is off, or on but incomplete.
+    val schedule: RuleSchedule? get() = if (scheduled) parseSchedule(days, from, to) else null
+
+    val canSave: Boolean get() = value.isNotBlank() && (!scheduled || schedule != null)
+}
+
 // @param onConfirm (RuleKind, String, String, RuleSchedule?) -> Unit - kind, value, scope or fallback IP, schedule
 @Composable
-fun AddRuleDialog(
-    onDismiss: () -> Unit,
-    startKind: RuleKind = RuleKind.DOMAIN,
-    startScheduled: Boolean = false,
-    onConfirm: (RuleKind, String, String, RuleSchedule?) -> Unit,
-) {
-    var kind by remember { mutableStateOf(startKind) }
-    var value by remember { mutableStateOf("") }
-    var scope by remember { mutableStateOf("") }
-    var scheduled by remember { mutableStateOf(startScheduled) }
-    var days by remember { mutableStateOf(DEFAULT_DAYS) }
-    var from by remember { mutableStateOf(DEFAULT_FROM) }
-    var to by remember { mutableStateOf(DEFAULT_TO) }
-    val schedule = parseSchedule(days, from, to)
+fun AddRuleDialog(onDismiss: () -> Unit, onConfirm: (RuleKind, String, String, RuleSchedule?) -> Unit) {
+    val draft = remember { RuleDraft() }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.rules_add)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RuleKind.entries.forEach { option ->
-                        FilterChip(selected = kind == option, onClick = { kind = option }, label = { Text(kindLabel(option)) })
-                    }
-                }
-                val device = kind == RuleKind.DEVICE
-                OutlinedTextField(
-                    value = value,
-                    onValueChange = { value = it.take(MAX_INPUT) },
-                    singleLine = true,
-                    label = { Text(stringResource(if (device) R.string.rules_value_device else R.string.rules_value)) },
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
-                )
-                OutlinedTextField(
-                    value = scope,
-                    onValueChange = { scope = it.take(MAX_INPUT) },
-                    singleLine = true,
-                    label = { Text(stringResource(if (device) R.string.rules_scope_device else R.string.rules_scope)) },
-                    placeholder = { if (!device) Text(stringResource(R.string.rules_scope_all)) },
-                )
-                Row(
-                    Modifier.fillMaxWidth().toggleable(scheduled, role = Role.Checkbox) { scheduled = it },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Checkbox(checked = scheduled, onCheckedChange = null)
-                    Text(stringResource(R.string.rules_schedule), modifier = Modifier.padding(start = 8.dp))
-                }
-                if (scheduled) {
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        DayOfWeek.entries.forEach { day ->
-                            FilterChip(
-                                selected = day in days,
-                                onClick = { days = if (day in days) days - day else days + day },
-                                label = { Text(day.getDisplayName(TextStyle.NARROW, Locale.getDefault())) },
-                            )
-                        }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(
-                            value = from,
-                            onValueChange = { from = it.take(TIME_INPUT) },
-                            singleLine = true,
-                            label = { Text(stringResource(R.string.rules_from)) },
-                            modifier = Modifier.weight(1f),
-                        )
-                        OutlinedTextField(
-                            value = to,
-                            onValueChange = { to = it.take(TIME_INPUT) },
-                            singleLine = true,
-                            label = { Text(stringResource(R.string.rules_to)) },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    Text(
-                        stringResource(R.string.rules_schedule_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+        text = { AddRuleForm(draft) },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(draft.kind, draft.value, draft.scope, draft.schedule) }, enabled = draft.canSave) {
+                Text(stringResource(R.string.rules_save))
             }
         },
-        confirmButton = {
-            TextButton(
-                onClick = { onConfirm(kind, value, scope, schedule.takeIf { scheduled }) },
-                enabled = value.isNotBlank() && (!scheduled || schedule != null),
-            ) { Text(stringResource(R.string.rules_save)) }
-        },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.rules_cancel)) } },
+    )
+}
+
+@Composable
+fun AddRuleForm(draft: RuleDraft, modifier: Modifier = Modifier) {
+    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            RuleKind.entries.forEach { option ->
+                FilterChip(selected = draft.kind == option, onClick = { draft.kind = option }, label = { Text(kindLabel(option)) })
+            }
+        }
+        val device = draft.kind == RuleKind.DEVICE
+        OutlinedTextField(
+            value = draft.value,
+            onValueChange = { draft.value = it.take(MAX_INPUT) },
+            singleLine = true,
+            label = { Text(stringResource(if (device) R.string.rules_value_device else R.string.rules_value)) },
+            textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = draft.scope,
+            onValueChange = { draft.scope = it.take(MAX_INPUT) },
+            singleLine = true,
+            label = { Text(stringResource(if (device) R.string.rules_scope_device else R.string.rules_scope)) },
+            placeholder = { if (!device) Text(stringResource(R.string.rules_scope_all)) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(
+            Modifier.fillMaxWidth().toggleable(draft.scheduled, role = Role.Checkbox) { draft.scheduled = it },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Checkbox(checked = draft.scheduled, onCheckedChange = null)
+            Text(stringResource(R.string.rules_schedule), modifier = Modifier.padding(start = 8.dp))
+        }
+        if (draft.scheduled) ScheduleFields(draft)
+    }
+}
+
+@Composable
+private fun ScheduleFields(draft: RuleDraft) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        DayOfWeek.entries.forEach { day ->
+            FilterChip(
+                selected = day in draft.days,
+                onClick = { draft.days = if (day in draft.days) draft.days - day else draft.days + day },
+                label = { Text(day.getDisplayName(TextStyle.NARROW, Locale.getDefault())) },
+            )
+        }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+            value = draft.from,
+            onValueChange = { draft.from = it.take(TIME_INPUT) },
+            singleLine = true,
+            label = { Text(stringResource(R.string.rules_from)) },
+            modifier = Modifier.weight(1f),
+        )
+        OutlinedTextField(
+            value = draft.to,
+            onValueChange = { draft.to = it.take(TIME_INPUT) },
+            singleLine = true,
+            label = { Text(stringResource(R.string.rules_to)) },
+            modifier = Modifier.weight(1f),
+        )
+    }
+    Text(
+        stringResource(R.string.rules_schedule_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
 
