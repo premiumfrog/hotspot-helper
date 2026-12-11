@@ -27,6 +27,7 @@ data class AppSettings(
     val offloadHandling: OffloadHandling = OffloadHandling.DISABLE_DURING_BLOCK_MODE,
     val blockedResponse: BlockedResponse = BlockedResponse.ZERO_ADDRESS,
     val theme: ThemeChoice = ThemeChoice.SYSTEM,
+    val newDeviceAlerts: Boolean = true,
 ) {
     companion object {
         const val DEFAULT_ROTATION_MB = 50

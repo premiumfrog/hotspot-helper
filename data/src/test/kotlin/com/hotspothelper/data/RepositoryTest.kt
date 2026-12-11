@@ -93,6 +93,19 @@ class RepositoryTest {
     }
 
     @Test
+    fun onlyAMacNeverStoredBeforeCountsAsNew() = runBlocking {
+        val first = sessions.create("wlan1", "192.168.43.0/24", CaptureMode.PASSIVE, 0)
+        val laptop = ClientRecord(first, "a4:83:e7:12:9c:01", "192.168.43.20", null, 1, 2)
+        assertEquals(listOf(laptop), events.insert(EventBatch(clients = listOf(laptop, laptop.copy(lastSeenMicros = 3)))))
+        assertEquals(emptyList<ClientRecord>(), events.insert(EventBatch(clients = listOf(laptop.copy(lastSeenMicros = 4)))))
+
+        val second = sessions.create("wlan1", "192.168.43.0/24", CaptureMode.PASSIVE, 10)
+        val again = laptop.copy(sessionId = second, ip = "192.168.43.21")
+        val phone = ClientRecord(second, "3c:22:fb:45:10:7e", "192.168.43.57", null, 11, 12)
+        assertEquals(listOf(phone), events.insert(EventBatch(clients = listOf(again, phone))))
+    }
+
+    @Test
     fun themeIsSavedAndUnknownValuesFallBack() = runBlocking {
         assertEquals(ThemeChoice.SYSTEM, settings.current().theme)
         settings.setTheme(ThemeChoice.RED_LIGHT)

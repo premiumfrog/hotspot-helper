@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -18,6 +19,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,6 +46,8 @@ import com.hotspothelper.core.model.settings.ThemeChoice
 object SettingsTags {
     const val DIAGNOSTICS = "settings_diagnostics"
 
+    const val NEW_DEVICE_ALERTS = "settings_new_device_alerts"
+
     fun theme(choice: ThemeChoice) = "theme_${choice.name.lowercase()}"
 
     fun row(key: SettingKey) = "setting_${key.name.lowercase()}"
@@ -59,7 +63,13 @@ fun SettingsRoute(onOpenDiagnostics: () -> Unit, viewModel: SettingsViewModel = 
     var editing by remember { mutableStateOf<SettingKey?>(null) }
     LaunchedEffect(viewModel) { viewModel.errors.collect { snackbar.showSnackbar(it) } }
     Box(Modifier.fillMaxSize()) {
-        SettingsScreen(settings, onEdit = { editing = it }, onOpenDiagnostics = onOpenDiagnostics, onTheme = viewModel::setTheme)
+        SettingsScreen(
+            settings,
+            onEdit = { editing = it },
+            onOpenDiagnostics = onOpenDiagnostics,
+            onTheme = viewModel::setTheme,
+            onNewDeviceAlerts = viewModel::setNewDeviceAlerts,
+        )
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
     editing?.let { key -> SettingDialog(key, settings, viewModel, onDismiss = { editing = null }) }
@@ -72,6 +82,7 @@ fun SettingsScreen(
     onOpenDiagnostics: () -> Unit,
     modifier: Modifier = Modifier,
     onTheme: (ThemeChoice) -> Unit = {},
+    onNewDeviceAlerts: (Boolean) -> Unit = {},
 ) {
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         // First: it is the setting people change most, and the change shows at once.
@@ -87,6 +98,24 @@ fun SettingsScreen(
                 RadioButton(selected = choice == settings.theme, onClick = null)
                 Text(themeLabel(choice), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 12.dp))
             }
+        }
+        Section(stringResource(R.string.settings_alerts))
+        Row(
+            Modifier.fillMaxWidth()
+                .toggleable(settings.newDeviceAlerts, role = Role.Switch, onValueChange = onNewDeviceAlerts)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .testTag(SettingsTags.NEW_DEVICE_ALERTS),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.settings_new_device_alerts), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    stringResource(R.string.settings_new_device_alerts_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(checked = settings.newDeviceAlerts, onCheckedChange = null)
         }
         Section(stringResource(R.string.settings_capture))
         SettingRow(

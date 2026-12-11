@@ -79,6 +79,9 @@ interface EventDao {
     @Upsert
     suspend fun upsertFlows(flows: List<FlowEntity>)
 
+    @Query("SELECT EXISTS(SELECT 1 FROM client WHERE mac = :mac)")
+    suspend fun macKnown(mac: String): Boolean
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertClientIfAbsent(client: ClientEntity): Long
 
