@@ -5,7 +5,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import com.hotspothelper.app.R
+import com.hotspothelper.R
 
 // First-launch notice: the app only works on a rooted phone. Shown once, until dismissed.
 // @param onDismiss () -> Unit - records that the notice was seen
