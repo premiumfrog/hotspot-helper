@@ -37,7 +37,7 @@ Every default chosen where the build plan left a choice open, with the reason.
 - **Rule scope** is stored as an empty string for "all clients" so the unique index covers it.
 - **CSV export** prefixes cells that start with `=`, `+`, `-`, `@`, tab or CR with an apostrophe so spreadsheets don't run them as formulas. Names come from the network and are untrusted.
 - **Room schemas** are exported to `data/schemas` for migration review.
-- **Export:** one zip per session with the pcap files, `events.json` and `dns.csv`. Save goes through the system file picker; Share writes to app cache and grants one URI to the app you pick.
+- **Export:** one zip per session with the pcap files, `events.json` and `dns.csv`, or one merged `.pcap` (first file's header, whole records only; files captured with different settings are refused). Save goes through the system file picker; Share writes to app cache and grants one URI to the app you pick.
 - **Rename** is capped at 60 characters with control characters removed. The running session can't be deleted.
 - **Settings ranges:** capture file 5 to 1024 MB (default 50), storage limit 100 to 65536 MB (default 2048), retention 1 to 365 days (default 30), up to 4 upstream DNS servers. Stored values are validated again on read.
 - **Hosts import** reads at most 200,000 entries, skips invalid lines and reports the counts.

@@ -1,6 +1,7 @@
 package com.hotspothelper.feature.sessions
 
 import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +17,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
@@ -39,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hotspothelper.core.model.session.CaptureMode
+import com.hotspothelper.data.export.ExportFormat
 import com.hotspothelper.data.session.SessionSummary
 
 object SessionsTags {
@@ -52,7 +56,7 @@ object SessionsTags {
 data class SessionsActions(
     val onRename: (SessionSummary) -> Unit = {},
     val onDelete: (SessionSummary) -> Unit = {},
-    val onExport: (SessionSummary) -> Unit = {},
+    val onExport: (SessionSummary, ExportFormat) -> Unit = { _, _ -> },
     val onShare: (SessionSummary) -> Unit = {},
 )
 
@@ -68,12 +72,14 @@ fun SessionsRoute(viewModel: SessionsViewModel = hiltViewModel()) {
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     var pending by remember { mutableStateOf<Pending?>(null) }
-    var exporting by remember { mutableStateOf<Long?>(null) }
-    val createDocument = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(ZIP_MIME)) { uri ->
-        val id = exporting
-        if (uri != null && id != null) viewModel.exportTo(id, uri)
+    var exporting by remember { mutableStateOf<Pair<Long, ExportFormat>?>(null) }
+    val onPicked = { uri: Uri? ->
+        exporting?.let { (id, format) -> if (uri != null) viewModel.exportTo(id, uri, format) }
         exporting = null
     }
+    // CreateDocument fixes its MIME type, so each format has its own launcher.
+    val saveZip = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(ExportFormat.ZIP.mime), onPicked)
+    val savePcap = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(ExportFormat.PCAP.mime), onPicked)
     val messages = SessionMessages(
         exported = stringResource(R.string.sessions_exported),
         failed = stringResource(R.string.sessions_export_failed),
@@ -85,7 +91,7 @@ fun SessionsRoute(viewModel: SessionsViewModel = hiltViewModel()) {
             when (event) {
                 is SessionsEvent.Share -> {
                     // The URI grant covers this one file only, and only for the app the user picks.
-                    val send = Intent(Intent.ACTION_SEND).setType(ZIP_MIME)
+                    val send = Intent(Intent.ACTION_SEND).setType(ExportFormat.ZIP.mime)
                         .putExtra(Intent.EXTRA_STREAM, event.export.uri)
                         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     context.startActivity(Intent.createChooser(send, messages.shareTitle))
@@ -102,9 +108,10 @@ fun SessionsRoute(viewModel: SessionsViewModel = hiltViewModel()) {
             actions = SessionsActions(
                 onRename = { pending = Pending.Rename(it) },
                 onDelete = { pending = Pending.Delete(it) },
-                onExport = {
-                    exporting = it.id
-                    createDocument.launch(viewModel.suggestedName(it))
+                onExport = { session, format ->
+                    exporting = session.id to format
+                    val launcher = if (format == ExportFormat.PCAP) savePcap else saveZip
+                    launcher.launch(viewModel.suggestedName(session, format))
                 },
                 onShare = { viewModel.share(it.id) },
             ),
@@ -125,8 +132,6 @@ fun SessionsRoute(viewModel: SessionsViewModel = hiltViewModel()) {
 }
 
 private data class SessionMessages(val exported: String, val failed: String, val deleteRefused: String, val shareTitle: String)
-
-private const val ZIP_MIME = "application/zip"
 
 @Composable
 fun SessionsScreen(state: SessionsUiState, actions: SessionsActions, modifier: Modifier = Modifier) {
@@ -180,9 +185,7 @@ private fun SessionCard(session: SessionSummary, actions: SessionsActions) {
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(onClick = {
-                    actions.onExport(session)
-                }, enabled = !session.isRunning) { Text(stringResource(R.string.sessions_export)) }
+                ExportButton(session, actions)
                 TextButton(onClick = {
                     actions.onShare(session)
                 }, enabled = !session.isRunning) { Text(stringResource(R.string.sessions_share)) }
@@ -191,6 +194,25 @@ private fun SessionCard(session: SessionSummary, actions: SessionsActions) {
                     actions.onDelete(session)
                 }, enabled = !session.isRunning) { Text(stringResource(R.string.sessions_delete)) }
             }
+        }
+    }
+}
+
+// Export opens a menu: the zip with events, or one .pcap for Wireshark.
+@Composable
+private fun ExportButton(session: SessionSummary, actions: SessionsActions) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        TextButton(onClick = { open = true }, enabled = !session.isRunning) { Text(stringResource(R.string.sessions_export)) }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.sessions_export_zip)) }, onClick = {
+                open = false
+                actions.onExport(session, ExportFormat.ZIP)
+            })
+            DropdownMenuItem(text = { Text(stringResource(R.string.sessions_export_pcap)) }, onClick = {
+                open = false
+                actions.onExport(session, ExportFormat.PCAP)
+            })
         }
     }
 }

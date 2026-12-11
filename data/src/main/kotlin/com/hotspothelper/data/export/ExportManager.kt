@@ -15,6 +15,13 @@ import java.io.OutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 
+// What an export file holds.
+// ZIP has every capture file plus events; PCAP is the captures joined into one file for Wireshark.
+enum class ExportFormat(val mime: String, val extension: String) {
+    ZIP("application/zip", "zip"),
+    PCAP("application/vnd.tcpdump.pcap", "pcap"),
+}
+
 // A finished export ready to hand to the share sheet.
 data class PreparedExport(val file: File, val uri: Uri, val fileName: String)
 
@@ -28,9 +35,14 @@ class ExportManager @Inject constructor(
 ) {
     // Writes to a destination the user chose through the system file picker.
     // @param out OutputStream - SAF stream; closed by the caller
-    suspend fun writeTo(sessionId: Long, out: OutputStream) {
-        val content = load(sessionId)
-        withContext(Dispatchers.IO) { ExportWriter.write(out, content) }
+    suspend fun writeTo(sessionId: Long, out: OutputStream, format: ExportFormat = ExportFormat.ZIP) {
+        when (format) {
+            ExportFormat.ZIP -> {
+                val content = load(sessionId)
+                withContext(Dispatchers.IO) { ExportWriter.write(out, content) }
+            }
+            ExportFormat.PCAP -> withContext(Dispatchers.IO) { PcapMerger.write(files.pcaps(sessionId), out) }
+        }
     }
 
     // Writes into the app cache and returns a content URI scoped to that one file for the share sheet.
@@ -46,7 +58,8 @@ class ExportManager @Inject constructor(
         return PreparedExport(file, uri, name)
     }
 
-    fun suggestedName(session: ExportSession): String = ExportWriter.fileName(session)
+    fun suggestedName(session: ExportSession, format: ExportFormat = ExportFormat.ZIP): String =
+        ExportWriter.fileName(session).removeSuffix(".zip") + ".${format.extension}"
 
     private suspend fun load(sessionId: Long): ExportContent {
         val summary = sessions.get(sessionId) ?: throw IOException("Session $sessionId no longer exists")

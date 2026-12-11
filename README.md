@@ -39,7 +39,7 @@ Needs: arm64 phone on Android 10+, root (Magisk or KernelSU), JDK 17, Android SD
 2. Tap **Check setup**. Root shell, capture tool and Wi-Fi hotspot must all pass.
 3. Tap **Watch** to capture, or **Watch and block** to also apply your rules.
 4. Watch **Live**. Tap a row for details and the raw packet.
-5. Tap **Stop** (in the app or the notification). Export the session from **Sessions**.
+5. Tap **Stop** (in the app or the notification). Export the session from **Sessions** as a zip, or as one .pcap for Wireshark.
 
 Capture stops by itself when the hotspot turns off, the interface changes, or free space drops under 500 MB.
 
@@ -56,6 +56,7 @@ HTTPS decryption, HTTP/2 and HTTP/3, QUIC, remote viewing.
 ## More
 
 - Defaults and why: [DECISIONS.md](DECISIONS.md)
+- What's being built next: [FEATURES.md](FEATURES.md)
 - Refresh screenshots: `./gradlew :app:recordRoborazziDebug`
 - Modules: features depend only on `:data` and `:core:model`.
 
