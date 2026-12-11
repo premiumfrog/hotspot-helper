@@ -3,6 +3,7 @@ package com.hotspothelper.app
 import android.app.Application
 import com.hotspothelper.core.shell.LibsuCommandRunner
 import com.hotspothelper.service.StartupReconciler
+import com.hotspothelper.service.schedule.ScheduleAlarms
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -16,6 +17,8 @@ import javax.inject.Inject
 class HotspotHelperApp : Application() {
     @Inject lateinit var reconciler: StartupReconciler
 
+    @Inject lateinit var schedule: ScheduleAlarms
+
     // Lives as long as the process; reconciliation must finish even if no screen is open.
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -23,5 +26,6 @@ class HotspotHelperApp : Application() {
         LibsuCommandRunner.configureDefaults()
         super.onCreate()
         appScope.launch { reconciler.run() }
+        schedule.observe(appScope)
     }
 }

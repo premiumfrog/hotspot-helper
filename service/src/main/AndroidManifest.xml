@@ -4,8 +4,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Only used to restart the always-on watcher after a reboot when the user switched it on. -->
+    <!-- Restarts the always-on watcher (when switched on) and re-sets the schedule alarm after a reboot. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Starts Watch and block when a scheduled rule's window opens. The user grants it in system settings. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
     <application>
         <!-- Not exported: only this app can start or stop capture. -->
@@ -26,6 +28,10 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Watches the user's own Wi-Fi hotspot for newly joined devices, switched on by the user in Settings" />
         </service>
+
+        <receiver
+            android:name=".schedule.ScheduleReceiver"
+            android:exported="false" />
 
         <!-- Exported only so the system can deliver BOOT_COMPLETED; the receiver ignores every other action. -->
         <receiver

@@ -5,7 +5,7 @@
     <string name="rules_clear">Clear all</string>
     <string name="rules_clear_title">Clear all rules?</string>
     <string name="rules_clear_body">Every block rule is removed. A running block session stops blocking them right away.</string>
-    <string name="rules_empty">No rules yet. Add a domain, IP or range, or import a hosts file.</string>
+    <string name="rules_empty">No rules yet. Add a domain, IP, range or device, or import a hosts file.</string>
     <string name="rules_add">Add rule</string>
     <string name="rules_delete">Delete rule</string>
     <string name="rules_row_detail">%1$s · %2$s · %3$d hits</string>
@@ -14,6 +14,16 @@
     <string name="rules_kind_suffix">Suffix</string>
     <string name="rules_kind_ip">IP</string>
     <string name="rules_kind_cidr">Range</string>
+    <string name="rules_kind_device">Device</string>
+    <string name="rules_value_device">Device MAC address</string>
+    <string name="rules_scope_device">Device IP (used only if MAC matching is unavailable)</string>
+    <string name="rules_schedule">Only at set times</string>
+    <string name="rules_from">From</string>
+    <string name="rules_to">To</string>
+    <string name="rules_schedule_hint">24-hour times. An end before the start runs past midnight. If the hotspot is on and nothing is running, Watch and block starts by itself.</string>
+    <string name="rules_mac_only">MAC only</string>
+    <string name="rules_every_day">Every day</string>
+    <string name="rules_weekdays">Weekdays</string>
     <string name="rules_value">Domain, IP or CIDR</string>
     <string name="rules_scope">Only for client IP (optional)</string>
     <string name="rules_save">Add</string>

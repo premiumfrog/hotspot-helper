@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hotspothelper.core.model.rule.BlockRule
 import com.hotspothelper.core.model.rule.RuleKind
+import com.hotspothelper.core.model.rule.RuleSchedule
 import com.hotspothelper.data.rule.AddRuleResult
 import com.hotspothelper.data.rule.ImportResult
 import com.hotspothelper.data.rule.RuleRepository
@@ -54,9 +55,9 @@ class RulesViewModel @Inject constructor(
     val events: Flow<RulesEvent> = _events.receiveAsFlow()
 
     // Validation happens in the repository; this only reports the outcome.
-    fun add(kind: RuleKind, value: String, scope: String) {
+    fun add(kind: RuleKind, value: String, scope: String, schedule: RuleSchedule? = null) {
         viewModelScope.launch {
-            val event = when (val result = rules.add(kind, value, scope)) {
+            val event = when (val result = rules.add(kind, value, scope, schedule)) {
                 is AddRuleResult.Added -> RulesEvent.Added
                 AddRuleResult.Duplicate -> RulesEvent.Duplicate
                 is AddRuleResult.Invalid -> RulesEvent.Invalid(result.message)

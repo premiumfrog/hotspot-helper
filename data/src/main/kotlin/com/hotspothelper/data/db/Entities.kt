@@ -1,5 +1,6 @@
 package com.hotspothelper.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -119,6 +120,10 @@ data class RuleEntity(
     val scope: String,
     val enabled: Boolean,
     val hits: Long = 0,
+    // Schedule, added in version 2. scheduleDays 0 means always in force; Monday is bit 0.
+    @ColumnInfo(defaultValue = "0") val scheduleDays: Int = 0,
+    @ColumnInfo(defaultValue = "0") val scheduleStart: Int = 0,
+    @ColumnInfo(defaultValue = "0") val scheduleEnd: Int = 0,
 )
 
 // One live feed row projected from any event table by FeedQuery; columns mean different things per type.

@@ -1,6 +1,6 @@
 # Hotspot Helper
 
-See what devices on your rooted phone's Wi-Fi hotspot are doing (DNS, HTTP, TLS names) and block domains or IPs for them. Everything stays on the phone.
+See what devices on your rooted phone's Wi-Fi hotspot are doing (DNS, HTTP, TLS names) and block domains, IPs or whole devices for them, on a schedule if you like. Everything stays on the phone.
 
 **Requires a rooted phone.** Nothing works without root, and the app says so on first launch.
 
@@ -12,9 +12,9 @@ Red light theme, for use in the dark:
 
 <img src="docs/screenshots/red-light.png" alt="Live feed in the red light theme" width="240">
 
-Data use per device, the first-launch root notice, and the home screen widget:
+Data use per device, the first-launch root notice, the home screen widget, and a scheduled device block:
 
-<img src="docs/screenshots/data-use.png" alt="Data use per device this month" width="240"> <img src="docs/screenshots/root-notice.png" alt="Requires a rooted phone notice" width="240"> <img src="docs/screenshots/widget.png" alt="Home screen widget, capturing and idle" width="240">
+<img src="docs/screenshots/data-use.png" alt="Data use per device this month" width="240"> <img src="docs/screenshots/root-notice.png" alt="Requires a rooted phone notice" width="240"> <img src="docs/screenshots/widget.png" alt="Home screen widget, capturing and idle" width="240"> <img src="docs/screenshots/schedule.png" alt="Adding a device rule with a weeknight schedule" width="240">
 
 Screenshots use made-up sample data.
 

@@ -53,9 +53,10 @@ The app only sees traffic while a session is capturing, so alerts, data use and 
 - **Modules:**
   - `:core:model`: rule type and schedule, with validation.
   - `:data`: a Room migration from version 1 to 2.
-  - `:blocking`: device rules use iptables `-m mac --mac-source`, or the source IP when no MAC is known. A timer re-applies rules at each schedule edge.
+  - `:blocking`: device rules use iptables `-m mac --mac-source` first. Only when the kernel lacks the MAC match does the rule fall back to the device IP you gave (MAC takes priority, per your answer).
+  - `:service`: a running block session re-checks schedules every minute and touches iptables only when the set of active rules changed.
   - `:feature:rules`: schedule and device fields in the add dialog.
-- **Auto-start:** at a schedule's start time, if the hotspot is on and nothing is capturing, Watch and block starts. This uses an exact alarm.
+- **Auto-start:** at a schedule's start time, if the hotspot is on and nothing is capturing, Watch and block starts. This uses an exact alarm; adding a scheduled rule opens Android's "Alarms & reminders" switch if it's off. Without it the rule still applies inside a running session, it just can't start one. Block mode keeps running after the window closes; the scheduled rules simply stop applying.
 - **Test:** the schedule window, including over midnight; the migration; and the iptables lines for device rules.
 
 ## Answers (Dec 11)

@@ -25,7 +25,9 @@ object DataModule {
     fun database(
         @ApplicationContext context: Context,
     ): HotspotDatabase =
-        Room.databaseBuilder(context, HotspotDatabase::class.java, HotspotDatabase.NAME).build()
+        Room.databaseBuilder(context, HotspotDatabase::class.java, HotspotDatabase.NAME)
+            .addMigrations(HotspotDatabase.MIGRATION_1_2)
+            .build()
 
     @Provides
     @Singleton

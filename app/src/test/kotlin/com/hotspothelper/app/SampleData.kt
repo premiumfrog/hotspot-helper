@@ -12,6 +12,7 @@ import com.hotspothelper.core.model.net.IpAddress
 import com.hotspothelper.core.model.net.IpCidr
 import com.hotspothelper.core.model.rule.BlockRule
 import com.hotspothelper.core.model.rule.RuleKind
+import com.hotspothelper.core.model.rule.RuleSchedule
 import com.hotspothelper.core.model.session.CaptureMode
 import com.hotspothelper.core.model.session.CaptureStats
 import com.hotspothelper.core.model.session.SessionState
@@ -28,6 +29,7 @@ import com.hotspothelper.feature.live.HexDump
 import com.hotspothelper.feature.live.LiveUiState
 import com.hotspothelper.feature.rules.RulesUiState
 import com.hotspothelper.feature.sessions.SessionsUiState
+import java.time.DayOfWeek
 
 // Made-up traffic for screenshots: documentation addresses and example domains only.
 internal object SampleData {
@@ -131,6 +133,19 @@ internal object SampleData {
             BlockRule(3, RuleKind.DOMAIN, "video.example.net", "192.168.43.57", enabled = true, hits = 3),
             BlockRule(4, RuleKind.CIDR, "198.51.100.0/24", null, enabled = false, hits = 0),
             BlockRule(5, RuleKind.IP, "203.0.113.99", null, enabled = true, hits = 0),
+            BlockRule(
+                6,
+                RuleKind.DEVICE,
+                "3c:22:fb:45:10:7e",
+                "192.168.43.57",
+                enabled = true,
+                hits = 128,
+                schedule = RuleSchedule(
+                    setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY),
+                    22 * 60,
+                    7 * 60,
+                ),
+            ),
         ),
     )
 

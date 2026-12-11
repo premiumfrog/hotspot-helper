@@ -13,6 +13,9 @@ import com.hotspothelper.core.model.net.InterfaceName
 import com.hotspothelper.core.model.net.IpAddress
 import com.hotspothelper.core.model.net.IpCidr
 import com.hotspothelper.core.model.rule.ValidatedRule
+import com.hotspothelper.core.shell.CommandResult
+import com.hotspothelper.core.shell.CommandRunner
+import com.hotspothelper.core.shell.ShellCommand
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -38,6 +41,7 @@ class NetfilterTest {
             is NetfilterStep.EnsureJump -> "${step.check.render()} || ${step.command.render()}"
             is NetfilterStep.Run -> step.command.render() + if (step.mayFail) " [may fail]" else ""
             is NetfilterStep.RepeatUntilFail -> "repeat ${step.command.render()}"
+            is NetfilterStep.Fallback -> "${step.command.render()} || ${step.fallback?.render()}"
         }
     }
 
@@ -79,6 +83,40 @@ class NetfilterTest {
             ),
             render(set.v6Nat),
         )
+    }
+
+    @Test
+    fun `device rules match the MAC first and fall back to the IP only when the kernel lacks it`() = runTest {
+        val devices = BlockPlan(
+            iface = iface,
+            deviceRules = listOf(
+                ValidatedRule.Device(4, "3c:22:fb:45:10:7e", IpAddress.parse("192.168.43.57")),
+                ValidatedRule.Device(5, "a4:83:e7:12:9c:01", null),
+            ),
+            dohProviders = emptyList(),
+        )
+        val withMac = FakeNetfilter()
+        NetfilterExecutor(withMac).apply(IptablesRuleBuilder.apply(devices))
+        assertEquals(
+            listOf(
+                "-m mac --mac-source 3c:22:fb:45:10:7e -m comment --comment hh-rule-4 -j DROP",
+                "-m mac --mac-source a4:83:e7:12:9c:01 -m comment --comment hh-rule-5 -j DROP",
+            ),
+            withMac.chain("iptables", "filter", "HH_FWD")?.filter { "hh-rule" in it },
+        )
+
+        val noMac = FakeNetfilter()
+        val runner = object : CommandRunner by noMac {
+            override suspend fun run(command: ShellCommand): CommandResult =
+                if ("--mac-source" in command.argv) CommandResult(1, emptyList(), listOf("no mac match")) else noMac.run(command)
+        }
+        NetfilterExecutor(runner).apply(IptablesRuleBuilder.apply(devices))
+        assertEquals(
+            listOf("-s 192.168.43.57 -m comment --comment hh-rule-4 -j DROP"),
+            noMac.chain("iptables", "filter", "HH_FWD")?.filter { "hh-rule" in it },
+        )
+        // No IPv6 fallback address: the rule is skipped there rather than stopping block mode.
+        assertEquals(emptyList<String>(), noMac.chain("ip6tables", "filter", "HH_FWD")?.filter { "hh-rule" in it })
     }
 
     @Test
