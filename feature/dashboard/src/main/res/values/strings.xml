@@ -20,6 +20,12 @@
     <string name="dashboard_clients_waiting">No devices have sent traffic yet.</string>
     <string name="dashboard_clients_idle">Devices appear here while a session runs.</string>
     <string name="dashboard_check_setup">Check setup</string>
+    <string name="dashboard_data_use">Data use</string>
+    <string name="usage_today">Today</string>
+    <string name="usage_month">This month</string>
+    <string name="usage_note">Counts traffic while a session was capturing.</string>
+    <string name="usage_empty">No captured traffic in this period yet.</string>
+    <string name="usage_split">%1$s · ↑ %2$s ↓ %3$s</string>
     <string name="setup_title">Setup</string>
     <string name="setup_intro">Hotspot Helper needs root to run tcpdump on the hotspot interface. Everything it records stays on this phone.</string>
     <string name="setup_checking">Checking…</string>

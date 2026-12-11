@@ -95,6 +95,10 @@ class EventRepository @Inject constructor(
         return dao.markBlocked(sessionId, clientIp, name, at, at - MATCH_WINDOW_MICROS, at + MATCH_WINDOW_MICROS) > 0
     }
 
+    // Data per device since a moment, largest first. Counts captured time only.
+    // @param sinceMicros Long - start of the window, epoch microseconds
+    fun usageSince(sinceMicros: Long): Flow<List<DeviceUsage>> = dao.usageSince(sinceMicros)
+
     fun observeClients(sessionId: Long): Flow<List<ClientRecord>> = dao.observeClients(sessionId).map { rows -> rows.map { it.toModel() } }
 
     suspend fun labelClient(sessionId: Long, ip: String, label: String?) =

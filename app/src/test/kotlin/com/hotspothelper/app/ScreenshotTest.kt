@@ -14,7 +14,9 @@ import com.hotspothelper.app.ui.TopLevel
 import com.hotspothelper.core.model.event.FeedItem
 import com.hotspothelper.core.model.settings.ThemeChoice
 import com.hotspothelper.feature.dashboard.DashboardActions
+import com.hotspothelper.feature.dashboard.DashboardRoutes
 import com.hotspothelper.feature.dashboard.DashboardScreen
+import com.hotspothelper.feature.dashboard.UsageScreen
 import com.hotspothelper.feature.live.EventDetailScreen
 import com.hotspothelper.feature.live.LiveActions
 import com.hotspothelper.feature.live.LiveRoutes
@@ -46,6 +48,11 @@ class ScreenshotTest {
     @Test
     fun dashboard() = shoot(TopLevel.DASHBOARD.route, "dashboard") {
         DashboardScreen(SampleData.dashboard, DashboardActions(), it)
+    }
+
+    @Test
+    fun usage() = shoot(DashboardRoutes.USAGE, "data-use") {
+        UsageScreen(SampleData.usage, onPeriod = {}, modifier = it)
     }
 
     @Test

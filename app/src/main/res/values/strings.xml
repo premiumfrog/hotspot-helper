@@ -7,6 +7,7 @@
     <string name="nav_rules">Rules</string>
     <string name="nav_settings">Settings</string>
     <string name="title_setup">Setup</string>
+    <string name="title_usage">Data use</string>
     <string name="title_event">Event</string>
     <string name="title_diagnostics">Diagnostics</string>
     <string name="back">Back</string>

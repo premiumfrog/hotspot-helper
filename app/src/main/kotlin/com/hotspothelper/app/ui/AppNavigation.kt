@@ -35,6 +35,7 @@ import com.hotspothelper.feature.settings.settingsScreens
 @StringRes
 private fun nestedTitle(route: String?): Int? = when (route) {
     DashboardRoutes.SETUP -> R.string.title_setup
+    DashboardRoutes.USAGE -> R.string.title_usage
     LiveRoutes.EVENT -> R.string.title_event
     SettingsRoutes.DIAGNOSTICS -> R.string.title_diagnostics
     else -> null
@@ -59,6 +60,7 @@ fun AppRoot(navController: NavHostController = rememberNavController()) {
             dashboardScreens(
                 onOpenSetup = { navController.navigate(DashboardRoutes.SETUP) },
                 onSetupDone = { navController.popBackStack() },
+                onOpenUsage = { navController.navigate(DashboardRoutes.USAGE) },
             )
             liveScreens(onOpenEvent = { type, id -> navController.navigate(LiveRoutes.event(type, id)) })
             sessionsScreens()

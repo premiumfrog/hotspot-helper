@@ -59,14 +59,15 @@ data class DashboardActions(
     val onStop: () -> Unit = {},
     val onDismissError: () -> Unit = {},
     val onOpenSetup: () -> Unit = {},
+    val onOpenUsage: () -> Unit = {},
 )
 
 @Composable
-fun DashboardRoute(onOpenSetup: () -> Unit, viewModel: DashboardViewModel = hiltViewModel()) {
+fun DashboardRoute(onOpenSetup: () -> Unit, onOpenUsage: () -> Unit, viewModel: DashboardViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     DashboardScreen(
         state = state,
-        actions = DashboardActions(viewModel::start, viewModel::stop, viewModel::dismissError, onOpenSetup),
+        actions = DashboardActions(viewModel::start, viewModel::stop, viewModel::dismissError, onOpenSetup, onOpenUsage),
     )
 }
 
@@ -101,7 +102,10 @@ fun DashboardScreen(state: DashboardUiState, actions: DashboardActions, modifier
             items(state.clients, key = { it.ip + it.mac }) { ClientRow(it) }
         }
         item {
-            TextButton(onClick = actions.onOpenSetup) { Text(stringResource(R.string.dashboard_check_setup)) }
+            Row {
+                TextButton(onClick = actions.onOpenUsage) { Text(stringResource(R.string.dashboard_data_use)) }
+                TextButton(onClick = actions.onOpenSetup) { Text(stringResource(R.string.dashboard_check_setup)) }
+            }
         }
     }
 }

@@ -17,9 +17,12 @@ import com.hotspothelper.core.model.session.CaptureStats
 import com.hotspothelper.core.model.session.SessionState
 import com.hotspothelper.core.model.settings.AppSettings
 import com.hotspothelper.core.model.settings.ThemeChoice
+import com.hotspothelper.data.event.DeviceUsage
 import com.hotspothelper.data.event.EventDetail
 import com.hotspothelper.data.session.SessionSummary
 import com.hotspothelper.feature.dashboard.DashboardUiState
+import com.hotspothelper.feature.dashboard.UsagePeriod
+import com.hotspothelper.feature.dashboard.UsageUiState
 import com.hotspothelper.feature.live.EventDetailUiState
 import com.hotspothelper.feature.live.HexDump
 import com.hotspothelper.feature.live.LiveUiState
@@ -47,6 +50,16 @@ internal object SampleData {
             ClientRecord(7, "3c:22:fb:45:10:7e", "192.168.43.57", null, START * MICROS, NOW * MICROS),
         ),
         nowMillis = NOW,
+    )
+
+    val usage = UsageUiState(
+        period = UsagePeriod.MONTH,
+        loading = false,
+        devices = listOf(
+            DeviceUsage("5c:aa:fd:20:31:9e", "192.168.43.33", "Smart TV", 9_412_118, 288_102_551),
+            DeviceUsage("a4:83:e7:12:9c:01", "192.168.43.20", "Laptop", 7_840_221, 61_442_118),
+            DeviceUsage("3c:22:fb:45:10:7e", "192.168.43.57", null, 1_201_554, 9_812_400),
+        ),
     )
 
     val live = LiveUiState(
