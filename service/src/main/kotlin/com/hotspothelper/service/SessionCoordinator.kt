@@ -3,6 +3,7 @@ package com.hotspothelper.service
 import com.hotspothelper.capture.CaptureConfig
 import com.hotspothelper.capture.CaptureEngine
 import com.hotspothelper.capture.CaptureRun
+import com.hotspothelper.core.model.event.ClientRecord
 import com.hotspothelper.core.model.event.FeedItem
 import com.hotspothelper.core.model.hotspot.HotspotState
 import com.hotspothelper.core.model.port.HotspotStateSource
@@ -82,12 +83,16 @@ class SessionCoordinator @Inject constructor(
     private val _stats = MutableStateFlow(CaptureStats())
     private val _events =
         MutableSharedFlow<List<FeedItem>>(extraBufferCapacity = LIVE_BUFFER, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    private val _newDevices = MutableSharedFlow<List<ClientRecord>>(extraBufferCapacity = LIVE_BUFFER)
     private var active: ActiveSession? = null
     private var startJob: Job? = null
 
     val state: StateFlow<SessionState> = _state.asStateFlow()
     val stats: StateFlow<CaptureStats> = _stats.asStateFlow()
     override val events: SharedFlow<List<FeedItem>> = _events.asSharedFlow()
+
+    // Devices stored for the first time ever; HelperService turns them into alerts.
+    val newDevices: SharedFlow<List<ClientRecord>> = _newDevices.asSharedFlow()
 
     // @return Boolean - false when a session is already starting, running or stopping
     fun start(mode: CaptureMode): Boolean = dispatch(SessionCommand.Start(mode))
@@ -236,7 +241,10 @@ class SessionCoordinator @Inject constructor(
     }
 
     private fun sink(sessionId: Long) = object : PipelineSink {
-        override suspend fun store(batch: EventBatch) = eventStore.insert(batch)
+        override suspend fun store(batch: EventBatch) {
+            val fresh = eventStore.insert(batch)
+            if (fresh.isNotEmpty()) _newDevices.tryEmit(fresh)
+        }
 
         override suspend fun markStoredBlocked(block: PendingBlock) {
             runCatching { eventStore.markBlocked(sessionId, block.clientIp, block.qname, block.tsMillis) }

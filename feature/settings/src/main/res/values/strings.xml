@@ -6,6 +6,9 @@
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_black">Black (saves power on OLED)</string>
     <string name="settings_theme_red">Red light (keeps night vision)</string>
+    <string name="settings_alerts">Alerts</string>
+    <string name="settings_new_device_alerts">New device alerts</string>
+    <string name="settings_new_device_alerts_hint">Notify when a device the app has never seen joins during a capture.</string>
     <string name="settings_capture">Capture</string>
     <string name="settings_interface">Hotspot interface</string>
     <string name="settings_auto">Detect automatically</string>

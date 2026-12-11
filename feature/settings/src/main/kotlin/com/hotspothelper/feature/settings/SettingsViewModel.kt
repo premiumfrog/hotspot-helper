@@ -52,6 +52,8 @@ class SettingsViewModel @Inject constructor(
 
     fun setBlockedResponse(response: BlockedResponse) = save { repository.setBlockedResponse(response) }
 
+    fun setNewDeviceAlerts(enabled: Boolean) = save { repository.setNewDeviceAlerts(enabled) }
+
     fun setTheme(theme: ThemeChoice) = save { repository.setTheme(theme) }
 
     private fun number(text: String): Int = text.trim().toIntOrNull() ?: throw InvalidSettingException("Enter a whole number")

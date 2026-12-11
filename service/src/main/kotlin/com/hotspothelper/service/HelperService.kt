@@ -12,6 +12,7 @@ import com.hotspothelper.core.model.session.CaptureStats
 import com.hotspothelper.core.model.session.SessionState
 import com.hotspothelper.core.model.session.StopReason
 import com.hotspothelper.service.notification.CaptureNotifications
+import com.hotspothelper.service.notification.DeviceAlerts
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -28,6 +29,8 @@ class HelperService : Service() {
 
     @Inject lateinit var notifications: CaptureNotifications
 
+    @Inject lateinit var deviceAlerts: DeviceAlerts
+
     private val scope = MainScope()
     private var foreground = false
 
@@ -40,6 +43,7 @@ class HelperService : Service() {
                 .dropWhile { (state, _) -> state is SessionState.Idle }
                 .collect { (state, stats) -> render(state, stats) }
         }
+        scope.launch { coordinator.newDevices.collect { deviceAlerts.notify(it) } }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

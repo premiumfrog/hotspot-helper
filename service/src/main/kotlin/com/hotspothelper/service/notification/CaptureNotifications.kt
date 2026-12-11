@@ -33,6 +33,9 @@ class CaptureNotifications @Inject constructor(
         system.createNotificationChannel(
             NotificationChannel(ALERT_CHANNEL, context.getString(R.string.channel_alerts), NotificationManager.IMPORTANCE_DEFAULT),
         )
+        system.createNotificationChannel(
+            NotificationChannel(DEVICE_CHANNEL, context.getString(R.string.channel_devices), NotificationManager.IMPORTANCE_DEFAULT),
+        )
     }
 
     // @param state SessionState - Starting, Capturing or Stopping
@@ -55,7 +58,7 @@ class CaptureNotifications @Inject constructor(
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-            .setContentIntent(openApp())
+            .setContentIntent(openApp(context))
             .apply {
                 if (state is SessionState.Capturing || state is SessionState.Starting) {
                     addAction(0, context.getString(R.string.notif_stop), stopIntent())
@@ -73,7 +76,7 @@ class CaptureNotifications @Inject constructor(
             .setContentText(reason)
             .setStyle(NotificationCompat.BigTextStyle().bigText(reason))
             .setAutoCancel(true)
-            .setContentIntent(openApp())
+            .setContentIntent(openApp(context))
             .build()
         runCatching { manager.notify(ERROR_ID, notification) }
     }
@@ -92,18 +95,20 @@ class CaptureNotifications @Inject constructor(
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
-    // Resolved through the package manager so :service never depends on :app.
-    private fun openApp(): PendingIntent? = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { launch ->
-        launch.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
-        PendingIntent.getActivity(context, OPEN_REQUEST, launch, PendingIntent.FLAG_IMMUTABLE)
-    }
-
     companion object {
+        // Resolved through the package manager so :service never depends on :app.
+        fun openApp(context: Context): PendingIntent? =
+            context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { launch ->
+                launch.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
+                PendingIntent.getActivity(context, OPEN_REQUEST, launch, PendingIntent.FLAG_IMMUTABLE)
+            }
+
         const val ONGOING_ID = 1
         private const val ERROR_ID = 2
         private const val STOP_REQUEST = 10
         private const val OPEN_REQUEST = 11
         private const val CAPTURE_CHANNEL = "capture"
         private const val ALERT_CHANNEL = "alerts"
+        const val DEVICE_CHANNEL = "devices"
     }
 }

@@ -53,14 +53,14 @@ The app only sees traffic while a session is capturing, so alerts, data use and 
 - **Modules:**
   - `:core:model`: rule type and schedule, with validation.
   - `:data`: a Room migration from version 1 to 2.
-  - `:blocking`: device rules use iptables `-m mac --mac-source`. A timer re-applies rules at each schedule edge.
+  - `:blocking`: device rules use iptables `-m mac --mac-source`, or the source IP when no MAC is known. A timer re-applies rules at each schedule edge.
   - `:feature:rules`: schedule and device fields in the add dialog.
-- **Limit:** schedules apply while block mode is running. See question 3.
+- **Auto-start:** at a schedule's start time, if the hotspot is on and nothing is capturing, Watch and block starts. This uses an exact alarm.
 - **Test:** the schedule window, including over midnight; the migration; and the iptables lines for device rules.
 
-## Open questions
+## Answers (Dec 11)
 
-1. **Alerts, data use and the widget** only see devices while a session is capturing. Should the app also check for connected devices in the background whenever the hotspot is on? This would be a root `ip neigh` check every 30 seconds, without capturing, and costs a little battery. Default: no.
-2. **Data use** counts capture time only, so "this month" means "this month while capturing". Is that fine, or should totals be labelled differently?
-3. **Scheduled blocking:** should a schedule start block mode by itself at its start time? This needs the exact alarm permission and a capture notification would appear on its own. Default: no. Schedules apply only when you have started Watch and block.
-4. **Device block:** should it block by MAC (survives IP changes; the default) or by IP?
+1. **Watcher on connect:** Android doesn't tell normal apps when a device joins the hotspot. That information is limited to system apps. With root, `ip monitor neigh` reports each new device as it appears, with no polling. It still has to run inside a foreground service, which shows a notification the whole time the hotspot is on. Alerts work during captures today. A background watcher is offered as an opt-in follow-up.
+2. **Data use:** counts capture time only. Agreed.
+3. **Schedules:** when a scheduled rule's start time comes and the hotspot is on, Watch and block starts by itself.
+4. **Device block:** matches by MAC address first, and falls back to IP when the MAC isn't known.

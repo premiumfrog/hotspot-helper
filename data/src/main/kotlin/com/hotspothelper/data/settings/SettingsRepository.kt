@@ -2,6 +2,7 @@ package com.hotspothelper.data.settings
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -70,6 +71,10 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         store.edit { it[BLOCKED_RESPONSE] = response.name }
     }
 
+    suspend fun setNewDeviceAlerts(enabled: Boolean) {
+        store.edit { it[NEW_DEVICE_ALERTS] = enabled }
+    }
+
     suspend fun setTheme(theme: ThemeChoice) {
         store.edit { it[THEME] = theme.name }
     }
@@ -90,6 +95,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val OFFLOAD = stringPreferencesKey("offload_handling")
         val BLOCKED_RESPONSE = stringPreferencesKey("blocked_response")
         val THEME = stringPreferencesKey("theme")
+        val NEW_DEVICE_ALERTS = booleanPreferencesKey("new_device_alerts")
 
         // @param prefs Preferences - stored values, possibly from an older or tampered file
         fun decode(prefs: Preferences): AppSettings {
@@ -105,6 +111,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
                 offloadHandling = enumOr(prefs[OFFLOAD], defaults.offloadHandling),
                 blockedResponse = enumOr(prefs[BLOCKED_RESPONSE], defaults.blockedResponse),
                 theme = enumOr(prefs[THEME], defaults.theme),
+                newDeviceAlerts = prefs[NEW_DEVICE_ALERTS] ?: defaults.newDeviceAlerts,
             )
         }
 

@@ -54,8 +54,10 @@ class EventRepository @Inject constructor(
 ) {
     private val dao get() = db.events()
 
-    suspend fun insert(batch: EventBatch) {
-        if (batch.isEmpty) return
+    // @return List<ClientRecord> - devices whose MAC was never stored before, for the new device alert
+    suspend fun insert(batch: EventBatch): List<ClientRecord> {
+        if (batch.isEmpty) return emptyList()
+        val fresh = batch.clients.distinctBy { it.mac }.filter { it.mac.isNotBlank() && !dao.macKnown(it.mac) }
         dao.insertBatch(
             dns = batch.dns.map { it.toEntity() },
             http = batch.http.map { it.toEntity() },
@@ -63,6 +65,7 @@ class EventRepository @Inject constructor(
             flows = batch.flows.map { it.toEntity() },
             clients = batch.clients.map { it.toEntity() },
         )
+        return fresh
     }
 
     // Paged feed, newest first, for rows older than the live in-memory window.
