@@ -9,6 +9,8 @@
     <string name="sessions_mode_passive">Watched</string>
     <string name="sessions_mode_blocking">Watched and blocked</string>
     <string name="sessions_export">Export</string>
+    <string name="sessions_export_zip">Zip (captures and events)</string>
+    <string name="sessions_export_pcap">.pcap for Wireshark</string>
     <string name="sessions_share">Share</string>
     <string name="sessions_rename">Rename</string>
     <string name="sessions_delete">Delete</string>

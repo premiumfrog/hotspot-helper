@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.hotspothelper.data.export.ExportFormat
 import com.hotspothelper.data.export.ExportManager
 import com.hotspothelper.data.export.ExportSession
 import com.hotspothelper.data.export.PreparedExport
@@ -59,7 +60,7 @@ class SessionsViewModel @Inject constructor(
         viewModelScope.launch { if (!sessions.delete(id)) _events.send(SessionsEvent.DeleteRefused) }
     }
 
-    fun suggestedName(session: SessionSummary): String = exports.suggestedName(
+    fun suggestedName(session: SessionSummary, format: ExportFormat): String = exports.suggestedName(
         ExportSession(
             session.id,
             session.name,
@@ -69,15 +70,16 @@ class SessionsViewModel @Inject constructor(
             session.subnet,
             session.mode.name,
         ),
+        format,
     )
 
     // Writes the export to a location the user picked in the system file picker.
     // @param uri Uri - document URI returned by ACTION_CREATE_DOCUMENT
-    fun exportTo(id: Long, uri: Uri) {
+    fun exportTo(id: Long, uri: Uri, format: ExportFormat) {
         viewModelScope.launch {
             val result = runCatching {
                 withContext(Dispatchers.IO) {
-                    context.contentResolver.openOutputStream(uri, "w")?.use { exports.writeTo(id, it) }
+                    context.contentResolver.openOutputStream(uri, "w")?.use { exports.writeTo(id, it, format) }
                         ?: throw IOException("Destination could not be opened")
                 }
             }
