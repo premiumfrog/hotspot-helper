@@ -1,8 +1,12 @@
 package com.hotspothelper.service.notification
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import com.hotspothelper.core.model.event.ClientRecord
 import com.hotspothelper.data.settings.SettingsRepository
 import com.hotspothelper.service.R
@@ -21,7 +25,12 @@ class DeviceAlerts @Inject constructor(
     // @param devices List<ClientRecord> - devices first seen in the batch just stored
     suspend fun notify(devices: List<ClientRecord>) {
         if (devices.isEmpty() || !settings.current().newDeviceAlerts || !manager.areNotificationsEnabled()) return
-        devices.forEach { device ->
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        for (device in devices) {
             val notification = NotificationCompat.Builder(context, CaptureNotifications.DEVICE_CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_capture)
                 .setContentTitle(context.getString(R.string.notif_new_device_title))
@@ -29,7 +38,7 @@ class DeviceAlerts @Inject constructor(
                 .setAutoCancel(true)
                 .setContentIntent(CaptureNotifications.openApp(context))
                 .build()
-            runCatching { manager.notify(TAG, device.mac.hashCode(), notification) }
+            manager.notify(TAG, device.mac.hashCode(), notification)
         }
     }
 
