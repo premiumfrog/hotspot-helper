@@ -27,8 +27,7 @@ internal fun Project.configureKotlinAndroid(extension: CommonExtension<*, *, *, 
         }
         lint {
             abortOnError = true
-            // The full lint run already covers the code; a second release-only pass adds time, not findings.
-            checkReleaseBuilds = false
+            checkReleaseBuilds = true
             disable += "GradleDependency"
             disable += "NewerVersionAvailable"
         }
