@@ -9,6 +9,7 @@ import androidx.room.RawQuery
 import androidx.room.Transaction
 import androidx.room.Upsert
 import androidx.sqlite.db.SupportSQLiteQuery
+import com.hotspothelper.data.event.DeviceUsage
 import kotlinx.coroutines.flow.Flow
 
 // Session rows with their client counts for the Sessions screen.
@@ -131,6 +132,18 @@ interface EventDao {
 
     @Query("SELECT * FROM tls_event WHERE sessionId = :sessionId ORDER BY tsMicros")
     suspend fun tlsForSession(sessionId: Long): List<TlsEventEntity>
+
+    // Flows count toward the window they last saw traffic in; client side is srcIp.
+    @Query(
+        """
+        SELECT c.mac AS mac, MAX(c.ip) AS ip, MAX(c.label) AS label, SUM(f.bytesUp) AS bytesUp, SUM(f.bytesDown) AS bytesDown
+        FROM flow f JOIN client c ON c.sessionId = f.sessionId AND c.ip = f.srcIp
+        WHERE f.lastTsMicros >= :sinceMicros
+        GROUP BY c.mac
+        ORDER BY SUM(f.bytesUp) + SUM(f.bytesDown) DESC
+        """,
+    )
+    fun usageSince(sinceMicros: Long): Flow<List<DeviceUsage>>
 
     @Query("SELECT * FROM flow WHERE sessionId = :sessionId ORDER BY firstTsMicros")
     suspend fun flowsForSession(sessionId: Long): List<FlowEntity>

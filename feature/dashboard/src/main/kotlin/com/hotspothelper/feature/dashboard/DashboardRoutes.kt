@@ -7,9 +7,11 @@ import androidx.navigation.compose.composable
 object DashboardRoutes {
     const val DASHBOARD = "dashboard"
     const val SETUP = "setup"
+    const val USAGE = "usage"
 }
 
-fun NavGraphBuilder.dashboardScreens(onOpenSetup: () -> Unit, onSetupDone: () -> Unit) {
-    composable(DashboardRoutes.DASHBOARD) { DashboardRoute(onOpenSetup = onOpenSetup) }
+fun NavGraphBuilder.dashboardScreens(onOpenSetup: () -> Unit, onSetupDone: () -> Unit, onOpenUsage: () -> Unit) {
+    composable(DashboardRoutes.DASHBOARD) { DashboardRoute(onOpenSetup = onOpenSetup, onOpenUsage = onOpenUsage) }
     composable(DashboardRoutes.SETUP) { SetupRoute(onContinue = onSetupDone) }
+    composable(DashboardRoutes.USAGE) { UsageRoute() }
 }

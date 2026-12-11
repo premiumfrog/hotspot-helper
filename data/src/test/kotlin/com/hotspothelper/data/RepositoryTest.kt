@@ -10,6 +10,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.hotspothelper.core.model.event.ClientRecord
 import com.hotspothelper.core.model.event.DnsEvent
 import com.hotspothelper.core.model.event.EventType
+import com.hotspothelper.core.model.event.FlowRecord
 import com.hotspothelper.core.model.event.Transport
 import com.hotspothelper.core.model.rule.RuleKind
 import com.hotspothelper.core.model.session.CaptureMode
@@ -103,6 +104,32 @@ class RepositoryTest {
         val again = laptop.copy(sessionId = second, ip = "192.168.43.21")
         val phone = ClientRecord(second, "3c:22:fb:45:10:7e", "192.168.43.57", null, 11, 12)
         assertEquals(listOf(phone), events.insert(EventBatch(clients = listOf(again, phone))))
+    }
+
+    @Test
+    fun usageAddsUpPerDeviceInsideTheWindow() = runBlocking {
+        val id = sessions.create("wlan1", "192.168.43.0/24", CaptureMode.PASSIVE, 0)
+        val laptop = ClientRecord(id, "a4:83:e7:12:9c:01", "192.168.43.20", null, 1, 2)
+        val phone = ClientRecord(id, "3c:22:fb:45:10:7e", "192.168.43.57", null, 1, 2)
+
+        fun flow(ip: String, port: Int, up: Long, down: Long, last: Long) =
+            FlowRecord(id, Transport.TCP, ip, port, "203.0.113.10", 443, null, 1, 1, up, down, last - 1, last)
+        events.insert(
+            EventBatch(
+                flows = listOf(
+                    flow("192.168.43.20", 50_000, up = 100, down = 900, last = 2_000),
+                    flow("192.168.43.20", 50_001, up = 50, down = 50, last = 3_000),
+                    flow("192.168.43.57", 50_002, up = 10, down = 10, last = 3_000),
+                    flow("192.168.43.57", 50_003, up = 5_000, down = 5_000, last = 500),
+                ),
+                clients = listOf(laptop, phone),
+            ),
+        )
+
+        val usage = events.usageSince(1_000).first()
+
+        assertEquals(listOf(laptop.mac, phone.mac), usage.map { it.mac })
+        assertEquals(listOf(1_100L, 20L), usage.map { it.total })
     }
 
     @Test
