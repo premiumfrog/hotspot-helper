@@ -42,6 +42,15 @@ Every default chosen where the build plan left a choice open, with the reason.
 - **Settings ranges:** capture file 5 to 1024 MB (default 50), storage limit 100 to 65536 MB (default 2048), retention 1 to 365 days (default 30), up to 4 upstream DNS servers. Stored values are validated again on read.
 - **Hosts import** reads at most 200,000 entries, skips invalid lines and reports the counts.
 
+## Themes
+
+- **Choices:** Follow phone (default), Dark, Light, Black and Red light. Saved in the same DataStore as the other settings; an unknown stored value falls back to Follow phone.
+- **Follow phone** switches light and dark with the system. On Android 12+ it uses wallpaper colors (Material You); on Android 10 and 11 it uses the app's own teal colors.
+- **Black** is Dark with true black surfaces, for OLED screens.
+- **Red light** sets every color role to a red or black, so the whole UI is red on black for use in the dark.
+- **Picker** sits at the top of Settings as a radio list, so a change shows immediately. The first frame waits for the saved theme, so the default never flashes first.
+- Status and navigation bar icons follow the chosen theme, not the system.
+
 ## Block mode
 
 - **Resolver on port 5353**, as the plan says, with DNS on UDP and TCP 53 redirected to it. Some phones run mDNS on 5353; if block mode fails to start on yours, that is the first thing to check (see DEVICE_TEST.md).

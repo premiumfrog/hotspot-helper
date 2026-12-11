@@ -16,6 +16,7 @@ import com.hotspothelper.core.model.session.CaptureMode
 import com.hotspothelper.core.model.session.CaptureStats
 import com.hotspothelper.core.model.session.SessionState
 import com.hotspothelper.core.model.settings.AppSettings
+import com.hotspothelper.core.model.settings.ThemeChoice
 import com.hotspothelper.data.event.EventDetail
 import com.hotspothelper.data.session.SessionSummary
 import com.hotspothelper.feature.dashboard.DashboardUiState
@@ -120,7 +121,7 @@ internal object SampleData {
         ),
     )
 
-    val settings = AppSettings(upstreamDns = listOf("9.9.9.9", "149.112.112.112"))
+    val settings = AppSettings(upstreamDns = listOf("9.9.9.9", "149.112.112.112"), theme = ThemeChoice.DARK)
 
     @Suppress("LongParameterList")
     private fun feed(

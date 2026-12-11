@@ -7,6 +7,7 @@ import com.hotspothelper.core.model.settings.AppSettings
 import com.hotspothelper.core.model.settings.BlockedResponse
 import com.hotspothelper.core.model.settings.OffloadHandling
 import com.hotspothelper.core.model.settings.SnaplenMode
+import com.hotspothelper.core.model.settings.ThemeChoice
 import com.hotspothelper.data.settings.InvalidSettingException
 import com.hotspothelper.data.settings.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -50,6 +51,8 @@ class SettingsViewModel @Inject constructor(
     fun setOffloadHandling(handling: OffloadHandling) = save { repository.setOffloadHandling(handling) }
 
     fun setBlockedResponse(response: BlockedResponse) = save { repository.setBlockedResponse(response) }
+
+    fun setTheme(theme: ThemeChoice) = save { repository.setTheme(theme) }
 
     private fun number(text: String): Int = text.trim().toIntOrNull() ?: throw InvalidSettingException("Enter a whole number")
 

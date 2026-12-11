@@ -2,6 +2,8 @@ package com.hotspothelper.data
 
 import android.content.Context
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.mutablePreferencesOf
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.room.Room
 import androidx.sqlite.db.SimpleSQLiteQuery
 import androidx.test.core.app.ApplicationProvider
@@ -12,6 +14,7 @@ import com.hotspothelper.core.model.event.Transport
 import com.hotspothelper.core.model.rule.RuleKind
 import com.hotspothelper.core.model.session.CaptureMode
 import com.hotspothelper.core.model.session.StopReason
+import com.hotspothelper.core.model.settings.ThemeChoice
 import com.hotspothelper.data.db.FeedFilter
 import com.hotspothelper.data.db.FeedQuery
 import com.hotspothelper.data.db.HotspotDatabase
@@ -87,6 +90,15 @@ class RepositoryTest {
         sessions.reconcile(runningId = null)
         assertEquals("INTERRUPTED", sessions.get(crashed)?.stopReason)
         assertFalse(File(files.sessionsDir, "999").exists())
+    }
+
+    @Test
+    fun themeIsSavedAndUnknownValuesFallBack() = runBlocking {
+        assertEquals(ThemeChoice.SYSTEM, settings.current().theme)
+        settings.setTheme(ThemeChoice.RED_LIGHT)
+        assertEquals(ThemeChoice.RED_LIGHT, settings.current().theme)
+        val prefs = mutablePreferencesOf(stringPreferencesKey("theme") to "NEON")
+        assertEquals(ThemeChoice.SYSTEM, SettingsRepository.decode(prefs).theme)
     }
 
     @Test
