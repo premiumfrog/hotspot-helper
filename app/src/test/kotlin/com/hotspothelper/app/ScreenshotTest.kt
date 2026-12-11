@@ -8,8 +8,10 @@ import androidx.compose.ui.test.onRoot
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.hotspothelper.app.ui.AppScaffold
 import com.hotspothelper.app.ui.HotspotTheme
+import com.hotspothelper.app.ui.RootNotice
 import com.hotspothelper.app.ui.TopLevel
 import com.hotspothelper.core.model.event.FeedItem
 import com.hotspothelper.core.model.settings.ThemeChoice
@@ -48,6 +50,21 @@ class ScreenshotTest {
     @Test
     fun dashboard() = shoot(TopLevel.DASHBOARD.route, "dashboard") {
         DashboardScreen(SampleData.dashboard, DashboardActions(), it)
+    }
+
+    // The dialog is its own window, so this captures the whole screen rather than the compose root.
+    @Test
+    fun rootNotice() {
+        compose.setContent {
+            HotspotTheme(ThemeChoice.DARK) {
+                AppScaffold(route = TopLevel.DASHBOARD.route, onSelect = {}, onBack = {}) { modifier ->
+                    Box { DashboardScreen(SampleData.dashboard, DashboardActions(), modifier) }
+                }
+                RootNotice(onDismiss = {})
+            }
+        }
+        compose.waitForIdle()
+        captureScreenRoboImage("../docs/screenshots/root-notice.png")
     }
 
     @Test

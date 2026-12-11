@@ -36,7 +36,19 @@ class CaptureNotifications @Inject constructor(
         system.createNotificationChannel(
             NotificationChannel(DEVICE_CHANNEL, context.getString(R.string.channel_devices), NotificationManager.IMPORTANCE_DEFAULT),
         )
+        system.createNotificationChannel(
+            NotificationChannel(WATCHER_CHANNEL, context.getString(R.string.channel_watcher), NotificationManager.IMPORTANCE_MIN),
+        )
     }
+
+    // The always-on watcher's foreground notification. Minimum importance, so it stays out of the status bar.
+    fun watcher(): Notification = NotificationCompat.Builder(context, WATCHER_CHANNEL)
+        .setSmallIcon(R.drawable.ic_stat_capture)
+        .setContentTitle(context.getString(R.string.notif_watcher_title))
+        .setContentText(context.getString(R.string.notif_watcher_text))
+        .setOngoing(true)
+        .setContentIntent(openApp(context))
+        .build()
 
     // @param state SessionState - Starting, Capturing or Stopping
     fun ongoing(state: SessionState, stats: CaptureStats): Notification {
@@ -110,5 +122,7 @@ class CaptureNotifications @Inject constructor(
         private const val CAPTURE_CHANNEL = "capture"
         private const val ALERT_CHANNEL = "alerts"
         const val DEVICE_CHANNEL = "devices"
+        const val WATCHER_ID = 3
+        private const val WATCHER_CHANNEL = "watcher"
     }
 }

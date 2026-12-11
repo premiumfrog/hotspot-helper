@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.hotspothelper.core.model.net.InterfaceName
 import com.hotspothelper.core.model.net.IpAddress
 import com.hotspothelper.core.model.settings.AppSettings
@@ -75,6 +76,27 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         store.edit { it[NEW_DEVICE_ALERTS] = enabled }
     }
 
+    suspend fun setAlwaysOnWatcher(enabled: Boolean) {
+        store.edit { it[WATCHER] = enabled }
+    }
+
+    suspend fun setRootNoticeSeen() {
+        store.edit { it[ROOT_NOTICE] = true }
+    }
+
+    // Records MACs that have been alerted on, so neither the watcher nor a capture alerts twice.
+    // @param macs Collection<String> - lowercase MAC addresses
+    // @return the ones not recorded before
+    suspend fun markSeen(macs: Collection<String>): Set<String> {
+        var fresh = emptySet<String>()
+        store.edit { prefs ->
+            val seen = prefs[SEEN_MACS].orEmpty()
+            fresh = macs.toSet() - seen
+            if (fresh.isNotEmpty()) prefs[SEEN_MACS] = seen + fresh
+        }
+        return fresh
+    }
+
     suspend fun setTheme(theme: ThemeChoice) {
         store.edit { it[THEME] = theme.name }
     }
@@ -96,6 +118,9 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val BLOCKED_RESPONSE = stringPreferencesKey("blocked_response")
         val THEME = stringPreferencesKey("theme")
         val NEW_DEVICE_ALERTS = booleanPreferencesKey("new_device_alerts")
+        val WATCHER = booleanPreferencesKey("always_on_watcher")
+        val ROOT_NOTICE = booleanPreferencesKey("root_notice_seen")
+        val SEEN_MACS = stringSetPreferencesKey("seen_macs")
 
         // @param prefs Preferences - stored values, possibly from an older or tampered file
         fun decode(prefs: Preferences): AppSettings {
@@ -112,6 +137,8 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
                 blockedResponse = enumOr(prefs[BLOCKED_RESPONSE], defaults.blockedResponse),
                 theme = enumOr(prefs[THEME], defaults.theme),
                 newDeviceAlerts = prefs[NEW_DEVICE_ALERTS] ?: defaults.newDeviceAlerts,
+                alwaysOnWatcher = prefs[WATCHER] ?: defaults.alwaysOnWatcher,
+                rootNoticeSeen = prefs[ROOT_NOTICE] ?: defaults.rootNoticeSeen,
             )
         }
 

@@ -11,4 +11,7 @@
     <string name="title_event">Event</string>
     <string name="title_diagnostics">Diagnostics</string>
     <string name="back">Back</string>
+    <string name="root_notice_title">This app requires a rooted phone</string>
+    <string name="root_notice_text">Hotspot Helper uses root to capture, block and watch your hotspot. Without root none of it works. When your root manager asks, allow Hotspot Helper.</string>
+    <string name="root_notice_ok">Got it</string>
 </resources>

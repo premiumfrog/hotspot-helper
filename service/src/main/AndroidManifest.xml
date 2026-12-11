@@ -4,6 +4,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Only used to restart the always-on watcher after a reboot when the user switched it on. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application>
         <!-- Not exported: only this app can start or stop capture. -->
@@ -15,5 +17,23 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Local capture and filtering of the user's own Wi-Fi hotspot traffic, started and stopped by the user" />
         </service>
+
+        <service
+            android:name=".watcher.WatcherService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Watches the user's own Wi-Fi hotspot for newly joined devices, switched on by the user in Settings" />
+        </service>
+
+        <!-- Exported only so the system can deliver BOOT_COMPLETED; the receiver ignores every other action. -->
+        <receiver
+            android:name=".watcher.BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

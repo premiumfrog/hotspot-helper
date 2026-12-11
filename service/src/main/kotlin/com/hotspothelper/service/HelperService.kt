@@ -43,7 +43,7 @@ class HelperService : Service() {
                 .dropWhile { (state, _) -> state is SessionState.Idle }
                 .collect { (state, stats) -> render(state, stats) }
         }
-        scope.launch { coordinator.newDevices.collect { deviceAlerts.notify(it) } }
+        scope.launch { coordinator.newDevices.collect { devices -> deviceAlerts.notify(devices.associate { it.mac to it.ip }) } }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

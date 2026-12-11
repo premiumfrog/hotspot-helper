@@ -60,7 +60,7 @@ The app only sees traffic while a session is capturing, so alerts, data use and 
 
 ## Answers (Dec 11)
 
-1. **Watcher on connect:** Android doesn't tell normal apps when a device joins the hotspot. That information is limited to system apps. With root, `ip monitor neigh` reports each new device as it appears, with no polling. It still has to run inside a foreground service, which shows a notification the whole time the hotspot is on. Alerts work during captures today. A background watcher is offered as an opt-in follow-up.
+1. **Watcher on connect:** Android doesn't tell normal apps when a device joins the hotspot. That information is limited to system apps. With root, `ip monitor neigh` reports each new device as it appears, with no polling. It still has to run inside a foreground service. Built as **Settings > Alerts > Always-on watcher**, off by default. While it's on, a minimum-importance notification stays up (Android needs one to keep the service running, and a stopped app can't hear the hotspot turn on). It starts with the app and after a reboot, and listens only while the hotspot is on. Capture and watcher share one list of seen MACs, so a device alerts once ever.
 2. **Data use:** counts capture time only. Agreed.
 3. **Schedules:** when a scheduled rule's start time comes and the hotspot is on, Watch and block starts by itself.
 4. **Device block:** matches by MAC address first, and falls back to IP when the MAC isn't known.

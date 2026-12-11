@@ -2,6 +2,8 @@
 
 See what devices on your rooted phone's Wi-Fi hotspot are doing (DNS, HTTP, TLS names) and block domains or IPs for them. Everything stays on the phone.
 
+**Requires a rooted phone.** Nothing works without root, and the app says so on first launch.
+
 | Dashboard | Live | Packet | Sessions | Rules | Settings |
 |---|---|---|---|---|---|
 | ![Dashboard](docs/screenshots/dashboard.png) | ![Live feed](docs/screenshots/live.png) | ![Packet detail](docs/screenshots/packet.png) | ![Sessions](docs/screenshots/sessions.png) | ![Rules](docs/screenshots/rules.png) | ![Settings](docs/screenshots/settings.png) |
@@ -9,6 +11,10 @@ See what devices on your rooted phone's Wi-Fi hotspot are doing (DNS, HTTP, TLS 
 Red light theme, for use in the dark:
 
 <img src="docs/screenshots/red-light.png" alt="Live feed in the red light theme" width="240">
+
+Data use per device, and the first-launch root notice:
+
+<img src="docs/screenshots/data-use.png" alt="Data use per device this month" width="240"> <img src="docs/screenshots/root-notice.png" alt="Requires a rooted phone notice" width="240">
 
 Screenshots use made-up sample data.
 
